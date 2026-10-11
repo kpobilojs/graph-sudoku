@@ -1,0 +1,43 @@
+{
+  "categories": [
+    {
+      "id": "dawn",
+      "title": "Рассвет",
+      "subtitle": "5×5 и 10×10 — для разминки",
+      "puzzles": [
+        "mushroom",
+        "onigiri",
+        "tea-cup",
+        "fish",
+        "torii"
+      ],
+      "free": true
+    },
+    {
+      "id": "noon",
+      "title": "Полдень",
+      "subtitle": "15×15 — сад и дом",
+      "puzzles": [
+        "koi",
+        "cat",
+        "bonsai",
+        "lantern",
+        "fan"
+      ],
+      "free": true
+    },
+    {
+      "id": "dusk",
+      "title": "Сумерки",
+      "subtitle": "от 20×20 до 30×25 — для терпеливых",
+      "puzzles": [
+        "crane",
+        "panda",
+        "fuji",
+        "pagoda",
+        "paw"
+      ],
+      "free": true
+    }
+  ]
+}

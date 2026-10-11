@@ -1,0 +1,5 @@
+previews/
+dist/
+__pycache__/
+node_modules/
+test-output/
