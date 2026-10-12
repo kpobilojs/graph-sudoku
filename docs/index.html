@@ -2573,7 +2573,8 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     if (!size) return;
     const dpr = Math.min(2, dprNow()), T = Theme.T;
     const N = Math.round(size * dpr);
-    if (cv.width !== N) { cv.width = N; cv.height = N; }
+    // check both sides: a fresh canvas is 300×150, so N = 300 would otherwise keep the height at 150
+    if (cv.width !== N || cv.height !== N) { cv.width = N; cv.height = N; }
     const ctx = cv.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, N, N);

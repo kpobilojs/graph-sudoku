@@ -116,7 +116,8 @@ The user will redesign the game's look in Codex, so the code must make a full re
   `decor` section of the script, behind small functions (`decor.mount(screen)`, `decor.celebrate(boardEl)`,
   etc.). Removing or replacing them must not break the game; the game must also run with decor disabled.
 - **Stable hooks.** Use semantic class names and `data-*` attributes (`data-screen="gallery|game|replay|solver"`,
-  `data-tool`, `data-cell`, …). Don't rename or restructure them casually; tests and the future designer rely
+  `data-tool`, `data-act`, `data-board` on the board canvases, …). The board is drawn on canvas, so cells have
+  no DOM nodes; tests reach them through `EdokuDebug.cellCenter(r, c)`. Don't rename or restructure them casually; tests and the future designer rely
   on them.
 - **No layout logic hidden in JS** beyond what is truly dynamic (cell-size fit, pan/zoom). Breakpoints live
   in CSS.
@@ -191,7 +192,9 @@ plus the word "Edoku". No emoji anywhere in the UI.
   - When `error` is true, the line's clues show in `--sakura-ink` with a dotted underline. This only
     happens while the setting "Highlight line mistakes" is on (default on).
 - Win: every row and every column matches its clue. The check runs against the clues, not the stored art.
-- Tools sit in the right column at ≥900px and in a fixed bottom bar on phones, with safe-area padding:
+- Tools sit in the right column at ≥900px and in a fixed bottom bar on phones, with safe-area padding. On
+  landscape phones (≤899px wide and ≤560px tall) the bar becomes a right-hand rail and the hint card sits
+  beside the board:
   - Fill, Cross, Erase;
   - Undo / Redo;
   - Hint and Check;
@@ -201,7 +204,7 @@ plus the word "Edoku". No emoji anywhere in the UI.
 - Settings sheet, persisted:
   - "Highlight row & column";
   - "Highlight line mistakes";
-  - "Auto-cross: fill the rest of a finished line with crosses";
+  - "Auto-cross", described as "Crosses the empty cells of a line once it matches its clue.";
   - "Sound": a tiny WebAudio brush tick, default off.
 
 ### 3. Win overlay
@@ -219,7 +222,8 @@ plus the word "Edoku". No emoji anywhere in the UI.
 
 - Mouse: the left button paints with the current tool. The right button always paints crosses; suppress
   the context menu on the board. Middle/aux buttons are ignored.
-- Clicking a cell that already has the tool's state makes it empty (toggle).
+- Clicking a cell that already has the tool's state makes it empty (toggle). A stroke never overwrites the
+  other mark, its first cell included: Fill on a cross and Cross on a fill do nothing to that cell.
 - The **first cell of a stroke decides the stroke mode**:
   - if the first cell was filled and the tool is fill, the stroke erases fills only;
   - if the first cell was empty, the stroke fills only empty cells;
@@ -261,7 +265,9 @@ Core API (see src/core.js; grids are arrays of rows with -1 unknown, 0 cross, 1 
   unknown}`.
 - `clueStatus(clue, line)` returns `{done:[bool], error}`.
 - `checkWin(rows, cols, grid)` and `parseClues(text)`.
-- `TECHS`: id, English name, level.
+- `TECHS`: id, English name, level. Levels: 1 Empty line, Whole line, All blocks placed, Overlap, Out of reach;
+  2 Anchored overlap, Finished block, Grow from a wall; 3 Gap too small, Can't join; 4 Domino push (a chain of
+  "this block must reach that filled cell" pulls, explained step by step).
 
 **Hint**:
 1. If the player has wrong cells (filled where the solution is empty, or crossed where it is filled),
@@ -272,7 +278,9 @@ Core API (see src/core.js; grids are arrays of rows with -1 unknown, 0 cross, 1 
    - Show the step's `text` in a hint card, with the technique name as a small label.
    - The card has "Apply", which places the step's cells as one undoable stroke, and "I'll do it", which
      dismisses the card so the player does it.
-   - One hint is used.
+   - One hint is used. Asking again is free only while the new step continues the pending one, and the card
+     always shows `nextStep` for the board as it is now. Undo/redo or erasing a mark the step relied on
+     clears a pending step, so an explanation is never shown for a board it no longer describes.
 3. If `nextStep` returns null while the puzzle is unsolved (impossible for valid puzzles from a correct
    state), reveal one cell from the solution with an honest message.
 
@@ -297,7 +305,7 @@ This is the visible proof that every level is solvable by thinking.
 - Live validation (row sum vs column sum, a clue too long for the size) with friendly errors.
 - "Walk me through it" runs `solveHuman` and opens the Walkthrough.
 - If the status is `stuck`, say so honestly: "Logic alone can't go further from here". Outline the
-  undetermined cells.
+  undetermined cells. With zero steps: "Logic alone can't make a start: no line settles any cell on its own."
 - If the status is `contradiction`, say "These clues contradict each other". Never guess.
 
 ## Persistence (`localStorage`, key prefix `edoku.v1.`; never touch other keys)
@@ -313,8 +321,7 @@ This is the visible proof that every level is solvable by thinking.
 - What the numbers mean: each number is a run of consecutive filled cells, in order, with at least one
   empty cell between runs.
 - The tools and gestures: right click or long-press makes a cross.
-- Two classic techniques: the overlap of the leftmost and rightmost placements, and lines with a single big
-  clue.
+- A few techniques: Overlap, Whole line, Out of reach and Anchored overlap.
 - Every Edoku puzzle has exactly one solution, reachable without guessing.
 
 ## Later (NOT in v1; just keep the door open)

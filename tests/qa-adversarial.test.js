@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const { chromium } = require('/edgar/autotests/node_modules/playwright-core');
+const { launch } = require('./browser');
 const Core = require('../src/core.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -1751,7 +1751,7 @@ async function main() {
   const want = process.argv.slice(2);
   const all = { input: sectionInput, touch: sectionTouch, keys: sectionKeys, undo: sectionUndo, clues: sectionClues, timer: sectionTimer, win: sectionWin, hints: sectionHints, solver: sectionSolver, persist: sectionPersist, embed: sectionEmbed, perf: sectionPerf, text: sectionText, extras: sectionExtras, review: sectionReview };
   Object.assign(all, global.__qaMore || {});
-  browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true });
+  browser = await launch();
   try {
     for (const [name, fn] of Object.entries(all)) {
       if (want.length && !want.includes(name)) continue;

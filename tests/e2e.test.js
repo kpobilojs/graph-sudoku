@@ -11,7 +11,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('/edgar/autotests/node_modules/playwright-core');
+const { launch } = require('./browser');
 const Core = require('../src/core.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -279,12 +279,15 @@ async function galleryPacks(page, tag) {
     const want = cats.map(c => c.title + ': ' + c.puzzles.map(p => p.id).join(','));
     const secs = Array.from(document.querySelectorAll('#gallery-list .cat'));
     const got = secs.map(s => s.querySelector('.cat-title').textContent + ': ' + Array.from(s.querySelectorAll('.card'), c => c.dataset.id).join(','));
-    const blank = Array.from(document.querySelectorAll('.card canvas')).filter(cv => !cv.width).length;
+    // drawn, square and backed at the displayed size (a fresh canvas is 300x150: a 150px thumb at dpr 2 once
+    // kept that 150 height and showed a cropped picture)
+    const blank = Array.from(document.querySelectorAll('.card canvas')).filter(cv =>
+      !cv.width || cv.width !== cv.height || Math.abs(cv.width / Math.max(1, cv.clientWidth) - cv.height / Math.max(1, cv.clientHeight)) > 0.01).length;
     return { want, got, blank, cards: document.querySelectorAll('.card').length, stat: document.getElementById('stat-solved').textContent };
   });
   check(g.want.length >= 2 && JSON.stringify(g.want) === JSON.stringify(g.got),
     `${tag}: the gallery renders all ${g.want.length} packs with their puzzles in order (${g.got.map(s => s.split(':')[0]).join(', ')})`);
-  check(g.blank === 0 && new RegExp(`^0 of ${g.cards} solved$`).test(g.stat), `${tag}: every card has a thumbnail; stat "${g.stat}"`);
+  check(g.blank === 0 && new RegExp(`^0 of ${g.cards} solved$`).test(g.stat), `${tag}: every card has a square, correctly sized thumbnail; stat "${g.stat}"`);
 }
 
 // ---------- hint: the card shows exactly EdokuCore.nextStep for the player's grid; Apply is one stroke ----------
@@ -882,10 +885,27 @@ async function extras(browser) {
   }
 }
 
+// ---------- thumbnails on common phone widths / pixel ratios (canvas backing store must match its box) ----------
+async function thumbSweep(browser) {
+  for (const [w, dpr] of [[360, 2], [375, 2], [390, 3], [414, 2], [768, 2]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, deviceScaleFactor: dpr, isMobile: w < 768, hasTouch: w < 768 });
+    const page = await ctx.newPage();
+    await page.addInitScript(inject, TEST_PACK);
+    await page.goto(URL);
+    await page.waitForFunction(() => window.EdokuDebug && document.querySelectorAll('.card canvas').length > 0);
+    await settle(page, 300);
+    const bad = await page.evaluate(() => Array.from(document.querySelectorAll('.card canvas')).filter(cv =>
+      !cv.width || cv.width !== cv.height || Math.abs(cv.width / Math.max(1, cv.clientWidth) - cv.height / Math.max(1, cv.clientHeight)) > 0.01).length);
+    check(bad === 0, `thumbs ${w}px @${dpr}x: every thumbnail canvas is square and sized to its box (${bad} bad)`);
+    await ctx.close();
+  }
+}
+
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true });
+  const browser = await launch();
   try {
     for (const v of VIEWS) for (const scheme of ['light', 'dark']) await run(browser, v, scheme);
+    await thumbSweep(browser);
     await extras(browser);
   } catch (e) {
     failures++; console.log('  FAIL exception: ' + (e && e.stack || e));

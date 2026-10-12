@@ -1,0 +1,18 @@
+{
+  "name": "edoku",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Edoku: picture logic puzzles (nonograms) solved by human reasoning",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "build:itch": "python3 tools/build.py --itch",
+    "check": "python3 tools/nonogram.py check-all",
+    "test:core": "node tests/core.test.js",
+    "test:e2e": "python3 tools/build.py && node tests/e2e.test.js",
+    "test:qa": "python3 tools/build.py && node tests/qa-adversarial.test.js",
+    "test": "npm run check && npm run test:core && npm run test:e2e"
+  },
+  "devDependencies": {
+    "playwright-core": "1.49.0"
+  }
+}
