@@ -1,0 +1,14 @@
+{"id": "tea-cup", "title": "Teacup",
+ "palette": {"s": "#a9b4bd", "g": "#7c9a3e", "c": "#9cc1a9", "h": "#7aa58c", "b": "#3e5f8a", "w": "#9a6b47"},
+ "art": [
+  "...s..s...",
+  "..s..s....",
+  "...s..s...",
+  ".ggggggg..",
+  ".ccccccchh",
+  ".bbbbbbb.h",
+  ".ccccccchh",
+  "..ccccc...",
+  "...ccc....",
+  "wwwwwwwww."
+ ]}

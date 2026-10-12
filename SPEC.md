@@ -106,6 +106,21 @@ empty-state message instead of crashing.
 - The itch build must work offline from the zip: no network at all. That is why fonts go through the
   FONTS markers.
 
+## Reskin-friendly structure (the real design will be done later in OpenAI Codex)
+
+The user will redesign the game's look in Codex, so the code must make a full reskin easy and safe:
+- **One place for the look.** The `<style>` starts with a clearly commented THEME block: every colour, font,
+  radius, shadow, spacing and cell-size token. Component CSS below it uses only those tokens. JS never sets
+  colours or fonts inline; canvas code reads the tokens.
+- **Decor is a removable module.** The sakura branch, petals, washi texture and hanko stamp live in a separate
+  `decor` section of the script, behind small functions (`decor.mount(screen)`, `decor.celebrate(boardEl)`,
+  etc.). Removing or replacing them must not break the game; the game must also run with decor disabled.
+- **Stable hooks.** Use semantic class names and `data-*` attributes (`data-screen="gallery|game|replay|solver"`,
+  `data-tool`, `data-cell`, …). Don't rename or restructure them casually; tests and the future designer rely
+  on them.
+- **No layout logic hidden in JS** beyond what is truly dynamic (cell-size fit, pan/zoom). Breakpoints live
+  in CSS.
+
 ## Visual identity (PLACEHOLDER): "washi & sumi" (light) / "yozakura" (dark)
 
 Layout concept: a quiet sheet of rice paper with the board as the hero. The tools sit beside it like brushes

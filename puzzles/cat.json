@@ -1,0 +1,19 @@
+{"id": "cat", "title": "Cat",
+ "palette": {"g": "#8f93a3", "d": "#676b7c", "w": "#f2ede4", "y": "#e3c14a", "r": "#c8423a", "p": "#e59aa6"},
+ "art": [
+  "..g.....g......",
+  "..gg...gg......",
+  "..gpgdgpg......",
+  ".ggggggggg.....",
+  ".ggygggygg.....",
+  "dggggpggggd....",
+  "...ggggg....dd.",
+  "...rrrrr...dd.d",
+  "..gggyggggg...d",
+  ".gggwwwgggg...d",
+  ".dggwwwggggd..d",
+  ".ddggwgggggd.dd",
+  ".ggwwgwwgggggd.",
+  ".rrrrrrrrrrrrr.",
+  "rrrrrrrrrrrrrrr"
+ ]}

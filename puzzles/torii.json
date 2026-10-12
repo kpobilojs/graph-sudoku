@@ -1,0 +1,14 @@
+{"id": "torii", "title": "Torii Gate",
+ "palette": {"k": "#3b3540", "r": "#d2452f"},
+ "art": [
+  "k........k",
+  "kkkkkkkkkk",
+  "..rrrrrr..",
+  "..r.kk.r..",
+  ".rrrrrrrr.",
+  "..r....r..",
+  "..r....r..",
+  "..r....r..",
+  "..r....r..",
+  ".kkk..kkk."
+ ]}

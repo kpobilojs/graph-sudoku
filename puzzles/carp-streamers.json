@@ -1,0 +1,19 @@
+{"id": "carp-streamers", "title": "Carp Streamers",
+ "palette": {"y": "#d9a53f", "p": "#8a5a3b", "r": "#d8443a", "d": "#a8322b", "k": "#3b3540", "b": "#4f7fb4", "n": "#35577f", "g": "#7fae5e"},
+ "art": [
+  ".y.............",
+  "yyy............",
+  ".pyrrrrrrrrrrrr",
+  ".py...rrdrrdrr.",
+  ".py.k.rdrrdrr..",
+  ".py...rrdrrdrr.",
+  ".pyrrrrrrrrrrrr",
+  ".p.............",
+  ".pybbbbbbbbbb..",
+  ".py...bnbbnbb..",
+  ".py.k.nbbnbb...",
+  ".py...bnbbnbb..",
+  ".pybbbbbbbbbb..",
+  ".p.............",
+  "gpggggggggggggg"
+ ]}

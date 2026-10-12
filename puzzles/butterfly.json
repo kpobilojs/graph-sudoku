@@ -1,0 +1,19 @@
+{"id": "butterfly", "title": "Butterfly",
+ "palette": {"k": "#3b3540", "y": "#efc95e", "o": "#e98a3a", "b": "#5b84c4"},
+ "art": [
+  "...kk.....kk...",
+  ".....k...k.....",
+  "kkkkk.kkk.kkkkk",
+  "kyyyykkkkkyyyyk",
+  "ky.yyyykyyyy.yk",
+  ".kyyyyykyyyyyk.",
+  "..kyyyykyyyyk..",
+  "...kkkykykkk...",
+  "..kyyyykyyyyk..",
+  ".kyyyyykyyyyyk.",
+  ".kyby.yky.ybyk.",
+  "..kyyyk.kyyyk..",
+  "...kyk...kyk...",
+  "....k.....k....",
+  "....k.....k...."
+ ]}

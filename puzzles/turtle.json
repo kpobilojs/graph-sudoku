@@ -1,0 +1,14 @@
+{"id": "turtle", "title": "Turtle",
+ "palette": {"h": "#9bb872", "d": "#4e7d40", "s": "#82ab60"},
+ "art": [
+  "...hhhh...",
+  "....hh....",
+  "hh.dddd.hh",
+  ".hddssddh.",
+  "..dsddsd..",
+  "..dsddsd..",
+  ".hddssddh.",
+  "hh.dddd.hh",
+  "....dd....",
+  ".....d...."
+ ]}

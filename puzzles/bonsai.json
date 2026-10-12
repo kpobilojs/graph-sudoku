@@ -1,0 +1,19 @@
+{"id": "bonsai", "title": "Bonsai",
+ "palette": {"l": "#9cc07a", "g": "#5f8f4e", "t": "#8a5a3b", "p": "#4f6a9a", "m": "#3f6d3a"},
+ "art": [
+  ".....llllll....",
+  "...llllggglll..",
+  "..gggggggggggg.",
+  "....gggttgggg..",
+  ".lll....tt.....",
+  "llllll..tt..ll.",
+  "gggggtttt.lllll",
+  ".ggggg.tt.ggggg",
+  ".......tt..ggg.",
+  "......tt.......",
+  "....mmtttmm....",
+  ".ppppppppppppp.",
+  "..ppppppppppp..",
+  "..ppppppppppp..",
+  "...pp.....pp..."
+ ]}

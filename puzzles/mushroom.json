@@ -1,0 +1,9 @@
+{"id": "mushroom", "title": "Mushroom",
+ "palette": {"r": "#d4553f", "w": "#fbf3e6", "s": "#dbbd8c"},
+ "art": [
+  ".rrr.",
+  "rwrrr",
+  "rrrwr",
+  ".sss.",
+  ".sss."
+ ]}

@@ -1,0 +1,19 @@
+{"id": "lantern", "title": "Paper Lantern",
+ "palette": {"c": "#a8875c", "k": "#5a4036", "r": "#d24a3c", "d": "#9e2f28", "y": "#e8b93c"},
+ "art": [
+  ".......c.......",
+  ".....kkkkk.....",
+  "...ddddddddd...",
+  ".rrrrrrrrrrrrr.",
+  "ddddddddddddddd",
+  ".rrrrr...rrrrr.",
+  "ddddd.ddd.ddddd",
+  ".rrr.rrrrr.rrr.",
+  "ddddd.ddd.ddddd",
+  ".rrrrr...rrrrr.",
+  "ddddddddddddddd",
+  ".rrrrrrrrrrrrr.",
+  "...ddddddddd...",
+  ".....kkkkk.....",
+  "......yyy......"
+ ]}
