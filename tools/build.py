@@ -6,14 +6,14 @@ Outputs:
   dist/artifact.html   the same page as a fragment (no doctype/html/head/body) for Claude Artifact publishing
 
 src/game.html must contain the exact markers  /*@@CORE@@*/  and  /*@@PUZZLES@@*/  (each once, each inside
-its own <script>). CORE is replaced by src/core.js (window.HanamiCore). PUZZLES is replaced by:
-  window.HANAMI_DATA = {"categories":[{"id","title","subtitle","free":true,"puzzles":[...]}]};
+its own <script>). CORE is replaced by src/core.js (window.EdokuCore). PUZZLES is replaced by:
+  window.EDOKU_DATA = {"categories":[{"id","title","subtitle","free":true,"puzzles":[...]}]};
 Each puzzle: {"id","title","w","h","palette":{key:"#rrggbb"},"art":[rows],"difficulty":1-5,"steps":N}
 ('.' = empty). difficulty/steps come from the human solver (tools/human.js).
 
 Category order and membership come from puzzles/order.json:
-  {"categories":[{"id":"first","title":"Первые шаги","subtitle":"...","puzzles":["id1","id2"]}]}
-Puzzles missing from order.json are appended to a final "Разное" category.
+  {"categories":[{"id":"first","title":"Dawn","subtitle":"...","puzzles":["id1","id2"]}]}
+Puzzles missing from order.json are appended to a final "More" category.
 Usage: python3 tools/build.py [--allow-rejected]
 """
 import json, os, sys, glob, subprocess
@@ -66,8 +66,8 @@ def main():
             p = json.load(open(files[pid], encoding="utf-8"))
             ps.append(entry(p))
         ps.sort(key=lambda p: p["w"] * p["h"])
-        cats.append({"id": "misc", "title": "Разное", "subtitle": "", "free": True, "puzzles": ps})
-    data = "window.HANAMI_DATA = " + json.dumps({"categories": cats}, ensure_ascii=False, separators=(",", ":")) + ";"
+        cats.append({"id": "misc", "title": "More", "subtitle": "", "free": True, "puzzles": ps})
+    data = "window.EDOKU_DATA = " + json.dumps({"categories": cats}, ensure_ascii=False, separators=(",", ":")) + ";"
     src = open(os.path.join(ROOT, "src", "game.html"), encoding="utf-8").read()
     for m in (MARK, CORE_MARK):
         if src.count(m) != 1:

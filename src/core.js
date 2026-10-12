@@ -1,4 +1,4 @@
-// Hanami core: clue utilities and a human-style nonogram solver.
+// Edoku core: clue utilities and a human-style nonogram solver.
 // Pure functions, no DOM. Loaded by the game (inlined by tools/build.py) and by node tools/tests.
 // Cell values: -1 unknown, 0 empty (cross), 1 filled.
 (function (root) {
@@ -99,15 +99,15 @@
   // `info` carries what the explanation needs. Techniques are listed from easiest to hardest.
 
   const TECHS = [
-    { id: 'empty-line', name: 'Пустая линия', level: 1 },
-    { id: 'full-line', name: 'Линия целиком', level: 1 },
-    { id: 'line-complete', name: 'Все блоки на месте', level: 1 },
-    { id: 'overlap', name: 'Перекрытие', level: 1 },
-    { id: 'unreachable', name: 'Недосягаемые клетки', level: 1 },
-    { id: 'complete-block', name: 'Готовый блок', level: 3 },
-    { id: 'small-gap', name: 'Узкий промежуток', level: 3 },
-    { id: 'no-merge', name: 'Нельзя соединить', level: 4 },
-    { id: 'edge-overlap', name: 'Перекрытие с опорой', level: 2 },
+    { id: 'empty-line', name: 'Empty line', level: 1 },
+    { id: 'full-line', name: 'Whole line', level: 1 },
+    { id: 'line-complete', name: 'All blocks placed', level: 1 },
+    { id: 'overlap', name: 'Overlap', level: 1 },
+    { id: 'unreachable', name: 'Out of reach', level: 1 },
+    { id: 'complete-block', name: 'Finished block', level: 3 },
+    { id: 'small-gap', name: 'Gap too small', level: 3 },
+    { id: 'no-merge', name: "Can't join", level: 4 },
+    { id: 'edge-overlap', name: 'Anchored overlap', level: 2 },
   ];
   const TECH_BY_ID = Object.fromEntries(TECHS.map(t => [t.id, t]));
 
@@ -281,14 +281,7 @@
     return { list };
   }
 
-  // ---------- explanations (Russian) ----------
-
-  function plural(n, one, few, many) {
-    const m10 = n % 10, m100 = n % 100;
-    if (m10 === 1 && m100 !== 11) return one;
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-    return many;
-  }
+  // ---------- explanations (English) ----------
 
   // 0-based indices -> "3–7, 9" (1-based ranges)
   function rangesText(idxs) {
@@ -303,57 +296,52 @@
     return { text: parts.join(', '), single: s.length === 1 };
   }
 
-  // grammatical case: 'nom' (клетка/клетки), 'acc' (клетку/клетки), 'gen' (клетки/клеток)
-  function cellsText(idxs, gcase) {
+  function cellsText(idxs) {
     const { text, single } = rangesText(idxs);
-    const word = { nom: ['клетка', 'клетки'], acc: ['клетку', 'клетки'], gen: ['клетки', 'клеток'] }[gcase || 'nom'];
-    return (single ? word[0] : word[1]) + ' ' + text;
+    return (single ? 'cell ' : 'cells ') + text;
   }
 
   function span(a, b) { return a === b ? `${a + 1}` : `${a + 1}–${b + 1}`; }
+  function spanCells(a, b) { return a === b ? `cell ${a + 1}` : `cells ${a + 1}–${b + 1}`; }
 
-  function lineName(kind, index, cap) {
-    const w = kind === 'row' ? 'строка' : 'столбец';
-    return (cap ? w[0].toUpperCase() + w.slice(1) : w) + ' ' + (index + 1);
-  }
+  function lineName(kind, index) { return (kind === 'row' ? 'Row ' : 'Column ') + (index + 1); }
 
   function explain(step) {
     const { kind, index, clue, tech, info, cells } = step;
-    const head = `${lineName(kind, index, true)}, подсказка «${clueText(clue)}»`;
+    const head = `${lineName(kind, index)} (clue ${clueText(clue)})`;
     const empty = cells.filter(c => c.v === 0).map(c => c.i);
-    const lo = kind === 'row' ? 'левее' : 'выше';
-    const hi = kind === 'row' ? 'правее' : 'ниже';
+    const lo = kind === 'row' ? 'left' : 'up';
+    const hi = kind === 'row' ? 'right' : 'down';
     switch (tech) {
       case 'empty-line':
-        return `${head}: в этой линии нет ни одной закрашенной клетки — ставим крестики везде.`;
+        return `${head}: this line has no filled cells at all, so every cell gets a cross.`;
       case 'full-line':
-        return `${head}: блоки вместе с обязательными промежутками по одной клетке занимают ровно ${info.need} ${plural(info.need, 'клетку', 'клетки', 'клеток')} — всю длину линии. Она определяется целиком.`;
+        return `${head}: the blocks plus one-cell gaps between them take exactly ${info.need} cells, the whole line. The line is fully determined.`;
       case 'line-complete':
-        return `${head}: все блоки уже закрашены, значит остальные клетки пустые (${rangesText(empty).text}).`;
+        return `${head}: every block is already filled in, so the remaining ${cellsText(empty)} ${empty.length === 1 ? 'is' : 'are'} empty.`;
       case 'overlap':
       case 'edge-overlap': {
         const parts = info.blocks.map(b => {
-          const cover = b.from === b.to ? `клетку ${b.from + 1}` : `клетки ${b.from + 1}–${b.to + 1}`;
-          if (b.left[0] === b.right[0]) return `блок ${b.len} может стоять только в клетках ${span(b.left[0], b.left[1])}`;
-          return `блок ${b.len} стоит ${lo} всего в клетках ${span(b.left[0], b.left[1])}, ${hi} всего — в ${span(b.right[0], b.right[1])}; при любом положении он покрывает ${cover}`;
+          if (b.left[0] === b.right[0]) return `block ${b.len} can only sit in ${spanCells(b.left[0], b.left[1])}`;
+          return `block ${b.len} sits in cells ${span(b.left[0], b.left[1])} when pushed all the way ${lo} and in ${span(b.right[0], b.right[1])} when pushed ${hi}, so either way it covers ${spanCells(b.from, b.to)}`;
         });
-        const why = tech === 'edge-overlap' ? ' Сдвинуть блоки дальше не дают крестики и уже закрашенные клетки.' : '';
-        return `${head}: ${parts.join('. А ')}. Закрашиваем.${why}`;
+        const why = tech === 'edge-overlap' ? ' Crosses and filled cells keep the blocks from moving any further.' : '';
+        return `${head}: ${parts.join('; ')}. Fill them in.${why}`;
       }
       case 'unreachable':
-        return `${head}: ни один блок не дотягивается до ${cellsText(empty, 'gen')} — там пусто.`;
+        return `${head}: no block can reach ${cellsText(empty)}, so ${empty.length === 1 ? 'it is' : 'they are'} empty.`;
       case 'complete-block': {
         const r = info.runs[0];
-        return `${head}: закрашенный отрезок ${span(r.a, r.b)} длиной ${r.len} уже равен самому длинному блоку, который может здесь стоять. Блок готов — по краям ставим крестики.`;
+        return `${head}: the filled run in ${spanCells(r.a, r.b)} is ${r.len} long, as long as the longest block that can be here. That block is finished, so its ends get crosses.`;
       }
       case 'small-gap': {
         const g = info.gaps[0];
-        const near = g.near.length ? `сюда дотягиваются только блоки ${g.near.join(', ')}` : 'сюда не дотягивается ни один блок';
-        return `${head}: промежуток ${span(g.a, g.b)} (${g.size} ${plural(g.size, 'клетка', 'клетки', 'клеток')}) слишком мал — ${near}. Ставим крестики.`;
+        const near = g.near.length ? `only blocks of ${g.near.join(', ')} can reach it` : 'no block can reach it';
+        return `${head}: the gap in ${spanCells(g.a, g.b)} is too small (${g.size} ${g.size === 1 ? 'cell' : 'cells'}) and ${near}. Cross it out.`;
       }
       case 'no-merge': {
         const j = info.joins[0];
-        return `${head}: если закрасить клетку ${j.i + 1}, два отрезка сольются в блок длиной ${j.merged}, а самый длинный блок, который может здесь стоять, — ${j.maxLen}. Значит, клетка ${j.i + 1} пустая.`;
+        return `${head}: filling cell ${j.i + 1} would join two runs into a block of ${j.merged}, but the longest block that can be here is ${j.maxLen}. So cell ${j.i + 1} is empty.`;
       }
       default:
         return `${head}: ${TECH_BY_ID[tech] ? TECH_BY_ID[tech].name : tech}.`;
@@ -560,6 +548,6 @@
     nextStep, applyStep, solveHuman, difficulty, dpSolveLine, clueStatus, checkWin, parseClues,
     TECHS, TECH_BY_ID,
   };
-  root.HanamiCore = api;
+  root.EdokuCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nonogram puzzle validator for Hanami.
+"""Nonogram puzzle validator for Edoku.
 
 Usage:
   python3 tools/nonogram.py check puzzles/<id>.json [...]   # validate, solve, render preview
@@ -9,7 +9,7 @@ Usage:
 Puzzle file format (puzzles/<id>.json):
 {
   "id": "koi",                      # kebab-case, equals file name
-  "title": "Карп кои",              # Russian title shown in game
+  "title": "Koi",                     # English title shown in game
   "palette": {"k": "#1d1d1f", "o": "#e8692c", "w": "#f6f1e7"},
   "art": ["..kk..", ".kook.", ...]  # '.' = empty cell; any palette key = filled cell
 }

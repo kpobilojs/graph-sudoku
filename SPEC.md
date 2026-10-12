@@ -1,82 +1,115 @@
-# Ханами — японские кроссворды (nonograms)
+# Edoku — picture logic puzzles (nonograms)
 
-A browser clone of the classic "японские кроссворды" game genre (inspired by the Yandex Games title the
-user was playing), with its **own** name, art and identity. Never use the names "Ямабуси"/"Yamabusi",
-"Яндекс", or copy that game's artwork/pictures. All puzzles in `puzzles/` are original.
+**Name: Edoku** (絵読: *e* "picture" + *doku* "reading". The player reads a hidden picture from numbers, and the
+name nods to sudoku). The user chose it. **The whole game is in ENGLISH**: every player-visible string, the
+solver's explanations, puzzle titles and the help text. There is no Russian anywhere in the product.
+Code identifiers: `EdokuCore`, `EDOKU_DATA`, `EdokuDebug`, storage prefix `edoku.v1.`.
 
-UI language: **Russian**. Code comments/identifiers: English.
+The game is inspired by the classic "Japanese crossword" genre that the user played on a web portal, but it
+has its own name, art and identity. Never reference other games by name, and never copy their pictures. All
+puzzles in `puzzles/` are original.
 
-**Version 1 scope (for play-testing):** a limited set of FREE levels (15 puzzles in 3 packs), the human-logic
-solver (hints, step-by-step «Разбор», «Решатель» screen). NOT in v1: paid packs, level editor, community.
-Keep the data model and code ready for them: puzzles come in packs (`categories[].free`), all solving logic
-lives in the reusable `src/core.js`, persistence is keyed by puzzle id so user-made puzzles can be added later.
+**First release: itch.io** (HTML5, free with optional donations), see "itch.io target". A Claude Artifact
+copy of the page is used for quick previews.
 
-**The most important product rule (from the user):** the solver must reason like a person, not like a
-machine, and every puzzle must be solvable by reasoning alone — no guessing, ever. `src/core.js` implements
-a *human* solver: named techniques (Линия целиком, Все блоки на месте, Перекрытие, Недосягаемые клетки,
-Перекрытие с опорой, Готовый блок, Узкий промежуток, Нельзя соединить) applied one line at a time, easiest
-first, each step with a Russian explanation. `tools/nonogram.py` REJECTS any puzzle that this human solver
-cannot finish from an empty grid (even if a machine line solver could). Do not re-implement solving logic in
-the game — always call `HanamiCore`.
+**Version 1 scope (for play-testing):** a limited set of FREE levels (15 puzzles in 3 packs), plus the
+human-logic solver, which powers hints, the step-by-step "Walkthrough" and the "Solver" screen.
+NOT in v1: paid packs, level editor, community. Keep the data model and code ready for them. Puzzles come in
+packs (`categories[].free`). All solving logic lives in the reusable `src/core.js`. Persistence is keyed by
+puzzle id, so user-made puzzles can be added later.
+
+The current visual identity below is a PLACEHOLDER; the user will bring a different design later. Keep all
+styling in tokens so the game is easy to reskin.
+
+**The most important product rule (from the user):** the solver reasons like a person, not like a machine,
+and every puzzle is solvable by reasoning alone, never by guessing. `src/core.js` implements a *human*
+solver. It applies named techniques one line at a time, easiest first, and explains each step in plain
+English. `tools/nonogram.py` REJECTS any puzzle that this human solver cannot finish from an empty grid,
+even if a machine line solver could. The game never re-implements solving logic; it always calls
+`EdokuCore`.
 
 ## Repository layout
 
 ```
 SPEC.md               this file
-src/core.js           HUMAN-LOGIC SOLVER + clue utilities (pure JS, no DOM; node + browser) — window.HanamiCore
+src/core.js           HUMAN-LOGIC SOLVER + clue utilities (pure JS, no DOM; node + browser) — window.EdokuCore
 src/game.html         the whole game UI: one HTML *fragment* (see "Page contract"), CSS + JS inline
 puzzles/<id>.json     one puzzle each (format in tools/nonogram.py docstring)
-puzzles/order.json    categories and order
+puzzles/order.json    packs and order
 tools/nonogram.py     validator: unique (machine) + solvable by the HUMAN solver, ASCII + PNG preview (previews/)
 tools/human.js        node wrapper: runs src/core.js solveHuman on puzzle files (used by nonogram.py, build.py)
-tools/build.py        injects puzzles into src/game.html → docs/index.html (+ dist/artifact.html)
+tools/build.py        injects core + puzzles into src/game.html → docs/index.html, dist/artifact.html
+                      (the lead adds the itch.io zip target with bundled fonts)
 tests/                automated tests (node + playwright-core), see "Testing"
-docs/index.html       BUILD OUTPUT (GitHub Pages). Never edit by hand; run `python3 tools/build.py`.
+docs/index.html       BUILD OUTPUT. Never edit by hand; run `python3 tools/build.py`.
 ```
 
-`src/game.html` contains `<script>/*@@CORE@@*/</script>` (replaced by src/core.js) and the marker
-`/*@@PUZZLES@@*/` exactly once inside another `<script>`; the build replaces it with
-`window.HANAMI_DATA = {categories:[{id,title,subtitle,free,puzzles:[{id,title,w,h,palette,art,difficulty,steps}]}]};`
+`src/game.html` contains `<script>/*@@CORE@@*/</script>`, which the build replaces with src/core.js. It also
+contains the marker `/*@@PUZZLES@@*/` exactly once, inside another `<script>`. The build replaces that
+marker with
+`window.EDOKU_DATA = {categories:[{id,title,subtitle,free,puzzles:[{id,title,w,h,palette,art,difficulty,steps}]}]};`
 (`difficulty` 1–5 and `steps` come from the human solver).
-`art` is an array of `h` strings of length `w`; `'.'` = empty cell, any other char = filled cell whose
-colour (for the solved reveal) is `palette[char]`. The *player* only ever fills black/white; colours appear
-when the puzzle is solved and on solved thumbnails. Game code must also work if `HANAMI_DATA` is missing
-(show an empty-state message instead of crashing).
+`art` is an array of `h` strings, each of length `w`. `'.'` is an empty cell. Any other char is a filled
+cell whose colour in the solved reveal is `palette[char]`. The *player* only ever fills ink. Colours appear
+when the puzzle is solved and on solved thumbnails. If `EDOKU_DATA` is missing, the game shows an
+empty-state message instead of crashing.
 
-## Page contract (the page is also published as a Claude Artifact)
+## Page contract (both for itch.io and the Claude Artifact preview)
 
-- `src/game.html` is a fragment: **no** `<!doctype>`, `<html>`, `<head>`, `<body>` tags. Start with
-  `<title>Ханами</title>`, then `<link>` to Google Fonts, then `<style>`, then markup, then `<script>`.
-  The build wraps it into a full document for `docs/index.html`.
-- Include your own minimal reset because the fragment is used in both contexts: `body{margin:0}`,
-  `[hidden]{display:none!important}`, `img{max-width:100%}`, keep `:root` padding for safe-area insets:
-  `:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}`.
-- External resources: ONLY Google Fonts stylesheets (fonts.googleapis.com / fonts.gstatic.com). No other
-  network, no CDN libraries needed (vanilla JS). No images from URLs — draw with CSS/SVG/canvas or inline
-  data: URIs.
-- No `alert()/confirm()/prompt()` (they are no-ops in the viewer). Build confirmations into the page
-  (e.g. an inline "Точно сбросить? Да / Нет").
-- No downloads, no `window.print()`, no `window.open`. Clipboard writes inside click handlers with
-  try/catch + fallback to selecting the text in a readonly textarea.
-- `localStorage` wrapped in try/catch everywhere; the game must work with storage unavailable.
+- `src/game.html` is a fragment, with **no** `<!doctype>`, `<html>`, `<head>` or `<body>` tags. It starts
+  with `<title>Edoku</title>`. Next comes the font `<link>`, wrapped exactly like this:
+  `<!--@@FONTS-BEGIN--> <link rel="stylesheet" href="https://fonts.googleapis.com/..."> <!--@@FONTS-END-->`.
+  The itch build swaps it for bundled fonts. After that come `<style>`, the markup and the `<script>`s.
+  The build wraps the fragment into a full document.
+- Include your own minimal reset, because the fragment is used in both contexts: `body{margin:0}`,
+  `[hidden]{display:none!important}` and `img{max-width:100%}`. Keep the `:root` padding for safe-area
+  insets: `:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}`.
+- External resources: ONLY Google Fonts (fonts.googleapis.com / fonts.gstatic.com) and nothing else.
+  No CDN libraries (use vanilla JS). No images from URLs; draw with CSS/SVG/canvas or inline data: URIs.
+- No `alert()/confirm()/prompt()`. Build confirmations into the page, e.g. an inline "Reset this puzzle?
+  Yes / No".
+- No downloads, no `window.print()`, no `window.open`. Plain `<a href target="_blank" rel="noopener">`
+  links are fine. Clipboard writes happen inside click handlers, with try/catch and a fallback that
+  selects the text.
+- Wrap `localStorage` in try/catch everywhere; the game must work with storage unavailable.
 - `location.hash` may only carry a bare token (`[A-Za-z0-9._~-]`), never `#key=value`.
-- Theme: every colour is a CSS custom property defined on bare `:root` (light), redefined in
+- Theme: define every colour as a CSS custom property on bare `:root` (light). Redefine it in
   `@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){…; color-scheme:dark} }` and again in
   `:root[data-theme="dark"]{…; color-scheme:dark}`. `body` sets `background: var(--paper)` explicitly.
-  No literal colours in component rules that only read well in one theme. Canvas drawing reads the tokens
-  via `getComputedStyle` and redraws on theme change (`matchMedia(...).addEventListener('change')` and a
-  `MutationObserver` on `documentElement[data-theme]`).
-- Works from 360px phone width to wide desktop. The page body never scrolls horizontally; side gutter
-  ≥16px. Big boards scroll/zoom inside their own container.
-- Hot reload hook (optional but nice): `window.claude?.hot?.snapshot(() => state)` and boot via
+  Component rules must not use literal colours that read well in only one theme. Canvas drawing reads the
+  tokens via `getComputedStyle` and redraws on theme change, using
+  `matchMedia(...).addEventListener('change')` and a `MutationObserver` on `documentElement[data-theme]`.
+- Works from 360px phone width to wide desktop, and inside the itch.io iframe (see below). The page never
+  scrolls horizontally; the side gutter is at least 16px. Big boards scroll or zoom inside their own
+  container.
+- Hot reload hook (optional): `window.claude?.hot?.snapshot(() => state)`, booting via
   `window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {})`.
-- `prefers-reduced-motion`: disable petal fall, long transitions.
-- Visible keyboard focus everywhere; buttons are real `<button>`s with `aria-label`s for icon buttons.
+- `prefers-reduced-motion` disables the petal fall and long transitions.
+- Keyboard focus is visible everywhere. Buttons are real `<button>`s, and icon buttons have `aria-label`s.
 
-## Visual identity — "washi & sumi" (morning) / "yozakura" (night)
+## itch.io target
 
-Layout concept: a quiet sheet of rice paper; the board is the hero; tools sit like brushes on a rest beside it
-(right column on desktop, bottom bar on phones).
+- itch.io serves the game in an iframe. The developer picks the embed size (we will use 1280×800 or
+  960×720), and itch adds its own fullscreen button. Phones get a fullscreen launch.
+  The game behaves like an app. `html, body` are `height:100%`. The game screen never scrolls the page:
+  the board pans/scrolls inside its own container. The gallery scrolls vertically inside its own scroller.
+  Design and test at 960×640, 1280×800 and 390×844.
+- Add our own fullscreen toggle (`document.documentElement.requestFullscreen`). Hide it when the call is
+  unsupported or rejected.
+- **Shared storage:** every itch HTML game runs on the same origin (html-classic.itch.zone), so all games
+  share one localStorage. Every key MUST start with `edoku.v1.`. Never call `localStorage.clear()`, and
+  never read or remove other keys.
+- Donations: the itch page is set to free with an optional donation. In-game, show a quiet "Support Edoku"
+  link that opens `ITCH_URL` in a new tab. Put it in the gallery footer and as a small line on the win card
+  from the 3rd solved puzzle on. `const ITCH_URL = ''` sits at the top of the main script; while it is
+  empty, the links are hidden. Never nag; no popups.
+- The itch build must work offline from the zip: no network at all. That is why fonts go through the
+  FONTS markers.
+
+## Visual identity (PLACEHOLDER): "washi & sumi" (light) / "yozakura" (dark)
+
+Layout concept: a quiet sheet of rice paper with the board as the hero. The tools sit beside it like brushes
+on a rest: a right column on desktop, a bottom bar on phones.
 
 Tokens (adjust values if needed, keep the roles):
 ```
@@ -92,160 +125,219 @@ Tokens (adjust values if needed, keep the roles):
 --hanko      #c23b2e  / #e2513f                  vermilion seal: logo & "solved" stamp ONLY
 --cross      #9a8d7d  / #8a8296                  the × marks
 ```
-Fonts (Google Fonts, Cyrillic): display **Kurale** (titles), **Neucha** (clue numbers and UI labels — a
-hand-lettered feel like ink on paper; use `font-variant-numeric: tabular-nums` where it helps), body
-**PT Sans**. Seal glyphs: **Yuji Syuku** loaded with `&text=花見完` so only those glyphs download. Every family
-has a real fallback stack (`Kurale, Georgia, serif` etc.).
+Fonts (Google Fonts; Latin glyphs from Japanese foundries for a subtle Japanese feel):
+- display: **Shippori Mincho B1** (600/700), for titles;
+- clue numbers and UI labels: **Zen Maru Gothic** (500/700), very legible digits; use
+  `font-variant-numeric: tabular-nums`;
+- body: **Zen Kaku Gothic New** (400/500);
+- seal glyphs: **Yuji Syuku**, loaded with `&text=絵読完` so only those glyphs download.
 
-Decor: a procedurally drawn sakura branch (canvas or SVG paths generated in JS: a few ink strokes + 5-petal
-blossoms) in one corner of the gallery and the game screen; must not overlap the board or controls, and
-hides on narrow screens if it would. The logo is a small vermilion hanko square with 花見 + the word «Ханами».
-No emoji anywhere in the UI.
+Give every family a real fallback stack (`"Shippori Mincho B1", Georgia, serif`, etc.).
 
-## Screens
+Decor: a procedurally drawn sakura branch in one corner of the gallery and the game screen. It is canvas or
+SVG paths generated in JS: a few ink strokes plus 5-petal blossoms. It must not overlap the board or the
+controls, and it hides on narrow screens when it would. The logo is a small vermilion hanko square with 絵読
+plus the word "Edoku". No emoji anywhere in the UI.
+
+## Screens (all copy in English: short, friendly, plain)
 
 ### 1. Gallery (home)
-- Header: hanko logo, «Ханами», tagline «японские кроссворды», overall stat «Решено 3 из 15».
-- One section per category (title, subtitle). Cards in a responsive grid (2 columns on phones).
-- Card: thumbnail canvas + title + size «15×15» + state:
-  - new: blank paper grid with faint 5×5 subdivisions and a large «?»;
-  - in progress: the player's current fills in ink + «заполнено 42%»;
-  - solved: coloured art + small hanko «完» + best time; gold seal if solved without hints.
-- Clicking a card opens the game. Keyboard accessible.
-- «Как играть» button opens the help sheet; footer link to «Решатель».
-- Card also shows difficulty as 1–5 small ink brush dots (from `difficulty`).
-- Open the page in a realistic working state: the gallery with real puzzles (no splash screen).
+- Header: hanko logo, "Edoku", tagline "picture logic puzzles", overall stat "3 of 15 solved".
+- One section per pack (title, subtitle). Cards sit in a responsive grid (2 columns on phones).
+- Card: thumbnail canvas, title, size "15×15" and its state:
+  - new: a blank paper grid with faint 5×5 subdivisions and a large "?";
+  - in progress: the player's current fills in ink, plus "42% filled";
+  - solved: the coloured art, a small hanko "完" and the best time; a gold seal if solved without hints.
+- The card also shows difficulty as 1–5 small ink dots (from `difficulty`).
+- Clicking a card opens the game. Cards are keyboard accessible.
+- A "How to play" button opens the help sheet. The footer has a link "Solver: walk through any puzzle"
+  and the "Support Edoku" link (see itch).
+- The page opens in a realistic working state: the gallery with real puzzles, no splash screen.
 
 ### 2. Game
-- Top bar: back «← Галерея», puzzle title, size, «заполнено N%» (filled cells / cells the solution fills,
-  capped at 100%, counts what the player filled regardless of correctness — like the original), timer
-  (mm:ss, pauses when the tab is hidden or the screen is left), hint counter.
-- The board: column clues stacked bottom-aligned above each column, row clues right-aligned left of each
-  row; a top-left corner cell (show the size or a mini-preview of the current fills). Thin lines between
-  cells, bold every 5 cells and around the board, like the original. Filled cell = solid ink square;
-  crossed cell = small ×; empty = paper.
-- Hover/cursor crosshair: the hovered row and column (including their clue strips) get a soft sakura wash.
-- Clue feedback: use `HanamiCore.clueStatus(clue, line)` (player line: fill = 1, cross = 0, blank = -1).
-  Each clue number with `done[j]` turns `--ink-soft` (faded); when `error` is true the line's clues show in
-  `--sakura-ink` with a dotted underline (gentle error hint) — only if the setting «Подсвечивать ошибки в
-  строках» is on (default on).
-- Win: when every row and every column matches its clue (checked against clues, not the stored art).
-- Tools (right column on ≥900px; fixed bottom bar on phones with safe-area padding):
-  Кисть (fill), Крестик (cross), Ластик (erase); Отменить / Повторить; Подсказка; Проверить; zoom − / +
-  (and «вписать» fit); Сброс (with inline confirmation); Настройки.
-- Settings sheet: «Подсветка строки и столбца», «Подсвечивать ошибки в строках», «Автокрестики: заполнять
-  пустые клетки решённой строки крестиками», «Звук» (tiny WebAudio brush tick, default off).
-  Persist settings.
+- Top bar:
+  - "← Puzzles" back button;
+  - puzzle title and size;
+  - "N% filled": filled cells divided by the cells the solution fills, capped at 100%. It counts what the
+    player filled regardless of correctness;
+  - timer (mm:ss), paused while the tab is hidden or the player is on another screen;
+  - hint counter;
+  - fullscreen toggle.
+- The board:
+  - column clues stack bottom-aligned above each column; row clues sit right-aligned to the left of each
+    row;
+  - a top-left corner cell shows the size or a mini-preview of the current fills;
+  - thin lines between cells, bold lines every 5 cells and around the board;
+  - a filled cell is a solid ink square, a crossed cell a small ×, an empty cell plain paper.
+- Hover/cursor crosshair: the hovered row and column, clue strips included, get a soft sakura wash.
+- Clue feedback: use `EdokuCore.clueStatus(clue, line)`, where the player line has fill = 1, cross = 0 and
+  blank = -1.
+  - Each clue number with `done[j]` turns `--ink-soft` (faded).
+  - When `error` is true, the line's clues show in `--sakura-ink` with a dotted underline. This only
+    happens while the setting "Highlight line mistakes" is on (default on).
+- Win: every row and every column matches its clue. The check runs against the clues, not the stored art.
+- Tools sit in the right column at ≥900px and in a fixed bottom bar on phones, with safe-area padding:
+  - Fill, Cross, Erase;
+  - Undo / Redo;
+  - Hint and Check;
+  - zoom − / +, plus Fit;
+  - Reset, with inline confirmation;
+  - Settings.
+- Settings sheet, persisted:
+  - "Highlight row & column";
+  - "Highlight line mistakes";
+  - "Auto-cross: fill the rest of a finished line with crosses";
+  - "Sound": a tiny WebAudio brush tick, default off.
 
 ### 3. Win overlay
-- The board's ink cells transition to their palette colours (staggered diagonal sweep ≤1.2s), clue strips
-  fade, the hanko «完» stamp lands (scale/rotate in), sakura petals drift (canvas, ~40 petals, stops after
-  6 s; skipped with reduced motion).
-- Card: «Готово!», the puzzle title, time, hints used, «Без подсказок» badge if 0; buttons
-  «Следующий кроссворд» (next unsolved in order) and «В галерею». Re-opening a solved puzzle shows the
-  coloured picture with «Решить заново» (resets that puzzle) — clearing it must be confirmed inline.
+- The board's ink cells change to their palette colours in a staggered diagonal sweep (≤1.2 s). The clue
+  strips fade, and the hanko "完" stamp lands with a scale/rotate in.
+- Sakura petals drift on a canvas: about 40 petals, stopping after 6 s, skipped with reduced motion.
+- Card: "Solved!", the puzzle title, time, hints used, and a "No hints" badge when 0 were used.
+  - Buttons: "Next puzzle" (the next unsolved one in order), "How it's solved" (opens the Walkthrough) and
+    "All puzzles".
+  - From the 3rd solved puzzle on, add a small "Enjoying Edoku? Support it" line when `ITCH_URL` is set.
+- Re-opening a solved puzzle shows the coloured picture plus "Solve again", which resets that puzzle after
+  an inline confirmation.
 
-## Input model (important — this is what makes it feel good)
+## Input model (important: this is what makes it feel good)
 
-- Mouse: left button paints with the current tool; right button always paints crosses (suppress the
-  context menu on the board). Middle/aux ignored.
-- Click on a cell that already has the tool's state → it becomes empty (toggle). The **first cell of a
-  stroke decides the stroke mode**: e.g. first cell was filled and tool=fill → stroke erases fills only;
-  first cell empty → stroke fills only empty cells (never overwrites crosses with fills or vice versa
-  during a drag; the eraser clears both).
-- Drag is constrained to a straight line: after the pointer leaves the start cell, lock to the row or
-  column it moved along; cells are painted from the start cell to the current cell along that axis
-  (fast drags must not skip cells — fill the whole segment).
-- Pointer Events with `setPointerCapture`; `touch-action: none` on the board.
-- Touch: one finger paints with the current tool (tap = single cell). Two fingers = pan + pinch-zoom of the
-  board viewport (custom transform or scroll + cell-size change); a two-finger gesture cancels/undoes the
-  stroke the first finger may have started. Long-press (450 ms without movement) on a cell = cross (so phone
-  players can cross without switching tools); vibrate 10 ms if `navigator.vibrate` exists.
-- Keyboard: a visible cursor cell; arrows move it (Shift+arrows jump 5); Space/Enter/F = fill, X = cross,
-  Backspace/Delete/0 = clear; holding the key while moving with arrows paints the path; 1/2/3 select tools;
-  Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo; H hint; Esc closes sheets / goes back.
-- Undo/redo granularity = one stroke (drag/tap/hint/reset/auto-cross is part of its triggering stroke).
-- Zoom: cell size auto-fits the available area on open (min 14 px on phones, max 34 px); the zoom buttons
-  change it in steps; when the board is larger than the viewport it scrolls/pans inside its own container
-  and the clue strips stay sticky (column clues stick to the top of the viewport, row clues to the left) so
-  you always see the clues of what you're painting.
+- Mouse: the left button paints with the current tool. The right button always paints crosses; suppress
+  the context menu on the board. Middle/aux buttons are ignored.
+- Clicking a cell that already has the tool's state makes it empty (toggle).
+- The **first cell of a stroke decides the stroke mode**:
+  - if the first cell was filled and the tool is fill, the stroke erases fills only;
+  - if the first cell was empty, the stroke fills only empty cells;
+  - a drag never overwrites crosses with fills or fills with crosses;
+  - the eraser clears both.
+- A drag is constrained to a straight line. Once the pointer leaves the start cell, the stroke locks to the
+  row or column it moved along. Cells are painted from the start cell to the current cell along that axis;
+  fast drags must not skip cells, so fill the whole segment.
+- Use Pointer Events with `setPointerCapture`, and `touch-action: none` on the board.
+- Touch:
+  - one finger paints with the current tool (a tap = a single cell);
+  - two fingers pan and pinch-zoom the board viewport (a custom transform, or scroll plus cell-size
+    change). A two-finger gesture cancels or undoes the stroke the first finger may have started;
+  - a long-press (450 ms without movement) on a cell crosses it, so phone players can cross without
+    switching tools. Vibrate 10 ms if `navigator.vibrate` exists.
+- Keyboard:
+  - a visible cursor cell; the arrows move it, Shift+arrows jump 5;
+  - Space/Enter/F fills, X crosses, Backspace/Delete/0 clears;
+  - holding the key while moving with the arrows paints the path;
+  - 1/2/3 select tools;
+  - Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z or Ctrl+Y redoes;
+  - H asks for a hint; Esc closes sheets or goes back.
+- Undo/redo granularity is one stroke. A drag, tap, hint or reset is one stroke, and an auto-cross belongs
+  to the stroke that triggered it.
+- Zoom:
+  - on open, the cell size auto-fits the available area (min 14 px on phones, max 34 px);
+  - the zoom buttons change it in steps;
+  - when the board is larger than the viewport, it scrolls/pans inside its own container;
+  - the clue strips stay sticky: column clues stick to the top of the viewport and row clues to the left,
+    so the player always sees the clues of what they are painting.
 
-## Hints, «Разбор» and «Решатель» — all powered by HanamiCore (the human solver)
+## Hints, Walkthrough and Solver: all powered by EdokuCore (the human solver)
 
-Core API (see src/core.js): `puzzleClues(art)`, `nextStep(rows, cols, grid, cache)` → `{kind:'row'|'col',
-index, clue, tech, techName, level, cells, cellsRC:[{r,c,v}], text}` or `{error:true,...}` or `null`;
-`solveHuman(rows, cols, startGrid?)` → `{status:'solved'|'stuck'|'contradiction', steps, grid, unknown}`;
-`clueStatus(clue, line)` → `{done:[bool], error}`; `checkWin(rows, cols, grid)`; `parseClues(text)`;
-`TECHS` (id, Russian name, level). Grids are arrays of rows with -1 unknown, 0 cross, 1 filled.
+Core API (see src/core.js; grids are arrays of rows with -1 unknown, 0 cross, 1 filled):
+- `puzzleClues(art)`.
+- `nextStep(rows, cols, grid, cache)` returns `{kind:'row'|'col', index, clue, tech, techName, level,
+  cells, cellsRC:[{r,c,v}], text}`, or `{error:true,...}`, or `null`.
+- `solveHuman(rows, cols, startGrid?)` returns `{status:'solved'|'stuck'|'contradiction', steps, grid,
+  unknown}`.
+- `clueStatus(clue, line)` returns `{done:[bool], error}`.
+- `checkWin(rows, cols, grid)` and `parseClues(text)`.
+- `TECHS`: id, English name, level.
 
-**Подсказка (hint)**:
-1. If the player has wrong cells (filled where the solution is empty, or crossed where it is filled):
-   flash them for 2 s, toast «Здесь ошибка — клетка не сходится с подсказками» (counts as a hint). Nothing
-   is auto-fixed.
-2. Otherwise call `nextStep` on the player's grid (their fills = 1, crosses = 0, everything else -1).
-   Highlight the step's line (sakura wash) and its clue strip, outline the deduced cells, and show the
-   step's `text` in a hint card (technique name as a small label). The card has «Поставить» (apply the
-   step's cells as one undoable stroke) and «Сам» (dismiss, the player does it). One hint used.
-3. If `nextStep` returns null while unsolved (cannot happen for valid puzzles from a correct state) —
-   reveal one cell from the solution with an honest message.
-**Проверить**: count wrong cells without revealing which; toast «Ошибок нет» / «Ошибок: 3». Free, but
-counted in stats.
+**Hint**:
+1. If the player has wrong cells (filled where the solution is empty, or crossed where it is filled),
+   flash them for 2 s and toast "This cell doesn't fit the clues". This counts as a hint. Nothing is
+   auto-fixed.
+2. Otherwise call `nextStep` on the player's grid (fills = 1, crosses = 0, everything else -1).
+   - Highlight the step's line with the sakura wash, plus its clue strip, and outline the deduced cells.
+   - Show the step's `text` in a hint card, with the technique name as a small label.
+   - The card has "Apply", which places the step's cells as one undoable stroke, and "I'll do it", which
+     dismisses the card so the player does it.
+   - One hint is used.
+3. If `nextStep` returns null while the puzzle is unsolved (impossible for valid puzzles from a correct
+   state), reveal one cell from the solution with an honest message.
 
-**Разбор (step-by-step replay)**: available from the win card («Как это решается»), on solved puzzles,
-and in the Решатель. A board (read-only, same renderer) + a step panel: step number «Шаг 12 из 157»,
-technique label, the explanation text, the line highlighted, new cells animated in. Controls: ⏮ ◀ ▶ ⏭,
-play/pause autoplay with speed (0.5×/1×/2×/4×), a slider to scrub, list of techniques used with counts
-(«Перекрытие ×17 …») — clicking a technique jumps to its next occurrence. On phones the panel sits under
-the board. This is the visible proof that every level is solvable by thinking.
+**Check**: counts wrong cells without revealing which, and toasts "No mistakes so far" or "3 mistakes". It
+is free, but counted in stats.
 
-**Решатель screen** (gallery footer link «Решатель: разобрать любой кроссворд»): two textareas — «Строки
-(сверху вниз)» and «Столбцы (слева направо)», one line per row/column, numbers separated by spaces
-(also accept `/` separators); prefilled with a short example (a 10×10 from our set) so it opens in a working
-state; live validation (row-sum vs column-sum, too-long clue for the size) with friendly Russian errors;
-«Разобрать» runs `solveHuman` and opens Разбор. If the status is `stuck`, say so honestly: «Дальше без
-перебора не продвинуться» and outline the undetermined cells; if `contradiction` — «Подсказки
-противоречат друг другу». Never guess.
+**Walkthrough (step-by-step replay)**: available from the win card ("How it's solved"), on solved puzzles,
+and from the Solver.
+- A read-only board (the same renderer) plus a step panel: "Step 12 of 157", the technique label and the
+  explanation text. The line is highlighted and new cells animate in.
+- Controls: ⏮ ◀ ▶ ⏭, play/pause autoplay with speed (0.5×/1×/2×/4×), and a slider to scrub.
+- A list of the techniques used, with counts ("Overlap ×17 …"). Clicking a technique jumps to its next
+  occurrence.
+- On phones the panel sits under the board.
 
-## Persistence (`localStorage`, key prefix `hanami.v1.`)
+This is the visible proof that every level is solvable by thinking.
 
-Per puzzle: compact cell string (`.` empty, `#` filled, `x` cross), elapsed ms, hints used, solved flag,
-best time, solvedWithoutHints. Settings. Last opened puzzle. Debounce saves (≤ every 500 ms and on
-`visibilitychange`/`pagehide`). Corrupt or mismatched-size data is ignored, never crashes.
+**Solver screen** (gallery footer link):
+- Two textareas, "Rows (top to bottom)" and "Columns (left to right)", one line per row/column with numbers
+  separated by spaces. Also accept `/` separators.
+- Prefilled with a short example (a 10×10 from our set), so the screen opens in a working state.
+- Live validation (row sum vs column sum, a clue too long for the size) with friendly errors.
+- "Walk me through it" runs `solveHuman` and opens the Walkthrough.
+- If the status is `stuck`, say so honestly: "Logic alone can't go further from here". Outline the
+  undetermined cells.
+- If the status is `contradiction`, say "These clues contradict each other". Never guess.
 
-## Help sheet («Как играть»), Russian, short
+## Persistence (`localStorage`, key prefix `edoku.v1.`; never touch other keys)
 
-What the numbers mean (each number = a run of consecutive filled cells, in order, separated by ≥1 empty
-cell), the tools and gestures (right click / long-press = крестик), two classic techniques (overlap of the
-leftmost and rightmost placement; lines with a single big clue), and that each puzzle has exactly one
-solution reachable without guessing.
+- Per puzzle: a compact cell string (`.` empty, `#` filled, `x` cross), elapsed ms, hints used, a solved
+  flag, best time and solvedWithoutHints.
+- Also the settings and the last opened puzzle.
+- Debounce saves to at most every 500 ms, plus on `visibilitychange`/`pagehide`.
+- Corrupt or mismatched-size data is ignored and never crashes the game.
 
-## Later (NOT in v1, just keep the door open)
+## Help sheet ("How to play"), short
 
-Paid puzzle packs (`free:false` packs shown locked), a level editor (would reuse `solveHuman` to certify
-«решается логикой»), community sharing. Do not build UI for these now.
+- What the numbers mean: each number is a run of consecutive filled cells, in order, with at least one
+  empty cell between runs.
+- The tools and gestures: right click or long-press makes a cross.
+- Two classic techniques: the overlap of the leftmost and rightmost placements, and lines with a single big
+  clue.
+- Every Edoku puzzle has exactly one solution, reachable without guessing.
+
+## Later (NOT in v1; just keep the door open)
+
+Paid puzzle packs (`free:false` packs shown locked), a level editor (it would reuse `solveHuman` to certify
+"solvable by logic"), community sharing. Do not build UI for these now.
 
 ## Code structure (single file but modular)
 
-Plain ES2020, no frameworks. `src/core.js` is the only place with solving logic (extend it there, with
-tests, if something is missing). In game.html organise the script into clearly separated sections:
-`store` (localStorage), `render` (board, thumbnails, canvas decor), `input`, `ui` (screens, sheets, toasts),
-`replay` (Разбор/Решатель). Expose a small test hook
-`window.HanamiDebug = {openPuzzle(id), getState(), setCells(str), solveCurrent()}` used only by the
-automated tests (`setCells` takes the compact `.#x` string; `solveCurrent` fills the solution).
+Plain ES2020, no frameworks. `src/core.js` is the only place with solving logic; extend it there, with
+tests, if something is missing. In game.html, organise the script into clearly separated sections:
+`store` (localStorage), `render` (board, thumbnails, canvas decor), `input`, `ui` (screens, sheets,
+toasts) and `replay` (Walkthrough/Solver).
 
-Performance: rendering the 30×25 board and repainting on every pointer move must stay smooth — update only
-the changed cells/clue strips, never rebuild the whole DOM per move. Either a CSS-grid DOM board with
-per-cell updates or a canvas board is fine; if canvas, handle devicePixelRatio and crisp lines.
+Expose a small test hook,
+`window.EdokuDebug = {openPuzzle(id), getState(), setCells(str), solveCurrent()}`, used only by the
+automated tests. `setCells` takes the compact `.#x` string; `solveCurrent` fills in the solution.
+
+Performance: rendering the 30×25 board and repainting on every pointer move must stay smooth. Update only
+the changed cells and clue strips; never rebuild the whole DOM per move. A CSS-grid DOM board with per-cell
+updates or a canvas board is fine. With canvas, handle devicePixelRatio and keep lines crisp.
 
 ## Testing
 
-- `node tests/core.test.js` — `require('../src/core.js')`; checks cluesOf, soundness of every human
-  technique against the exhaustive `dpSolveLine` on thousands of random lines with random knowledge,
-  clueStatus behaviour, parseClues, explanation texts have no `undefined`/`NaN`, and that every puzzle in
-  `puzzles/` is solved by `solveHuman` with every step agreeing with the art.
-- `node tests/e2e.test.js` — playwright-core from `/edgar/autotests/node_modules/playwright-core`,
-  `executablePath: '/usr/bin/google-chrome'`, headless; opens `docs/index.html` via `file://`, desktop
-  (1366×900) and phone (390×844, `hasTouch`, `isMobile`) viewports, light and dark `colorScheme`; plays a
-  10×10 puzzle to the win via real mouse drags, checks undo/redo, cross with right click, persistence after
-  reload, no console errors, no horizontal scroll (`document.documentElement.scrollWidth <= innerWidth`);
-  saves screenshots to `test-output/` (gitignored).
+- `node tests/core.test.js` uses `require('../src/core.js')` and checks:
+  - cluesOf;
+  - soundness of every human technique against the exhaustive `dpSolveLine`, on thousands of random lines
+    with random knowledge;
+  - clueStatus behaviour and parseClues;
+  - explanation texts contain no `undefined` or `NaN`;
+  - every puzzle in `puzzles/` is solved by `solveHuman`, with every step agreeing with the art.
+- `node tests/e2e.test.js` uses playwright-core from `/edgar/autotests/node_modules/playwright-core`,
+  `executablePath: '/usr/bin/google-chrome'`, headless:
+  - opens `docs/index.html` via `file://`;
+  - runs desktop (1366×900), itch-embed (960×640) and phone (390×844, `hasTouch`, `isMobile`) viewports,
+    in light and dark `colorScheme`;
+  - plays a 10×10 puzzle to the win with real mouse drags;
+  - checks undo/redo, right-click cross and persistence after reload;
+  - checks for no console errors and no horizontal scroll
+    (`document.documentElement.scrollWidth <= innerWidth`);
+  - saves screenshots to `test-output/` (gitignored).

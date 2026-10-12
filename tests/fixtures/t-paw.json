@@ -1,0 +1,34 @@
+{
+ "id": "t-paw",
+ "title": "Лапка (тест)",
+ "palette": {
+  "k": "#3a2f2a"
+ },
+ "art": [
+  "kkkkk..kk....kk..........kkkkk",
+  "kkkk..kkkk..kkkk..kk......kkkk",
+  "kkk..kkkkkk.kkkk.kkkk......kkk",
+  "kk...kkkkkk.kkkk.kkkk.kk....kk",
+  "k.....kkkk...kk...kk.kkkk....k",
+  "k......kk............kkkk....k",
+  "k.........kkkkkkkk....kk.....k",
+  "k......kkkkkkkkkkkkkk....kk..k",
+  "k.....kkkkkkkkkkkkkkkk...kk..k",
+  "k....kkkkkkkkkkkkkkkkkkk.k...k",
+  "k....kkkkkkkkkkkkkkkkkkk.....k",
+  "k....kkkkkkkkkkkkkkkkkkkk....k",
+  "k....kkkkkkkkkkkkkkkkkkkkk...k",
+  "k....kkkkkkkkkkkkkkkkkkkkk...k",
+  "k....kkkkkkkkkkkkkkkkkkkkk...k",
+  "k....kkkkkkkkkkkkkkkkkkkkk...k",
+  "k.....kkkkkkk.kkkkkkkkkkk....k",
+  "k......kkkkk.kkkkkkkkkkkk....k",
+  "k...........kkkkkkkkkkkk.....k",
+  "k........kkkkkkkkkkkkkkk.....k",
+  "kk.......kkkkkkkkkkkkkkk.....k",
+  "kk.......kkkkkkkkkkkkkk.....kk",
+  "kkk......kkkkkkkkkkkkkk....kkk",
+  "kkkk......kkkkkkkkkkkkk...kkkk",
+  "kkkkk.....kkkkkkkkkkkkk..kkkkk"
+ ]
+}

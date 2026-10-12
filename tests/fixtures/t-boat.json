@@ -1,0 +1,22 @@
+{
+ "id": "t-boat",
+ "title": "Лодочка",
+ "palette": {
+  "s": "#efe6d2",
+  "m": "#6b4a2f",
+  "h": "#3b6ea5",
+  "w": "#7fb2d9"
+ },
+ "art": [
+  "....m.....",
+  "....ms....",
+  "...mss....",
+  "..m.sss...",
+  ".mm.ssss..",
+  "mmm.sssss.",
+  "....m.....",
+  "hhhhhhhhhh",
+  ".hhhhhhhh.",
+  "w.w.w..w.w"
+ ]
+}

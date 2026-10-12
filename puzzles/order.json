@@ -1,43 +1,10 @@
 {
   "categories": [
-    {
-      "id": "dawn",
-      "title": "Рассвет",
-      "subtitle": "5×5 и 10×10 — для разминки",
-      "puzzles": [
-        "mushroom",
-        "onigiri",
-        "tea-cup",
-        "fish",
-        "torii"
-      ],
-      "free": true
-    },
-    {
-      "id": "noon",
-      "title": "Полдень",
-      "subtitle": "15×15 — сад и дом",
-      "puzzles": [
-        "koi",
-        "cat",
-        "bonsai",
-        "lantern",
-        "fan"
-      ],
-      "free": true
-    },
-    {
-      "id": "dusk",
-      "title": "Сумерки",
-      "subtitle": "от 20×20 до 30×25 — для терпеливых",
-      "puzzles": [
-        "crane",
-        "panda",
-        "fuji",
-        "pagoda",
-        "paw"
-      ],
-      "free": true
-    }
+    {"id": "dawn", "title": "Dawn", "subtitle": "5×5 and 10×10 · warm-up", "free": true,
+     "puzzles": ["mushroom", "onigiri", "tea-cup", "fish", "torii"]},
+    {"id": "noon", "title": "Noon", "subtitle": "15×15 · garden and home", "free": true,
+     "puzzles": ["koi", "cat", "bonsai", "lantern", "fan"]},
+    {"id": "dusk", "title": "Dusk", "subtitle": "20×20 to 30×25 · for the patient", "free": true,
+     "puzzles": ["crane", "panda", "fuji", "pagoda", "paw"]}
   ]
 }
