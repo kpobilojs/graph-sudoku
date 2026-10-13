@@ -203,8 +203,27 @@ plus the word "Edoku". No emoji anywhere in the UI.
   - Settings.
 - Settings sheet, persisted:
   - "Highlight row & column";
+  - "Cell counter", default on, described as "Counts the filled or empty cells in a run under your pointer, or along the line you paint.":
+    - a run is the longest straight stretch of same-kind cells through a cell: dark = filled, light = empty or
+      crossed. Its length is drawn as a bold number in one of its cells (THEME `--count-on-fill` on fills,
+      `--count-ink` on light cells). No number for a run of one, or for a light run that is the whole line;
+    - mouse hover: both runs of the hovered cell. While painting: only the run along the stroke's locked axis
+      (both before it locks). Touch: only while a finger paints, gone on lift. Keyboard: the cursor's runs
+      while the board has focus;
+    - the number goes in the run's first cell in view (top for a column run, leftmost for a row run; cells
+      scrolled away or under the sticky clue strips don't count), never in the cell under the pointer (then
+      the run's last cell in view); a painting finger gets the end farther from it;
+    - leaving the board, scrolling it under a hovering mouse, zooming, a sheet or the win clear the numbers;
   - "Highlight line mistakes";
-  - "Auto-cross", described as "Crosses the empty cells of a line once it matches its clue.";
+  - "Auto-cross", default on, described as "Crosses both ends of a block once it is as long as the biggest number in its line, and the rest of a line once the line matches its clue.":
+    - a filled run that the stroke filled into and that is as long as its line's biggest clue number is a
+      whole block, so its open ends get crosses (`EdokuCore.blockCaps`); a shorter run is never capped (with
+      "3 5" a run of 3 may still be the start of the 5);
+    - a line whose fills changed and that now matches its clue gets crosses in all its empty cells;
+    - only fills trigger it: never over fills or the player's crosses, never in a cell the same stroke cleared;
+    - its crosses belong to the stroke's undo step. When a later stroke removes fills, the crosses Auto-cross
+      placed in those rows and columns (and the player hasn't touched since) that no line justifies any more
+      go again, in that stroke's step, so a mis-tap corrected by a second tap leaves nothing behind;
   - "Sound": a tiny WebAudio brush tick, default off.
 
 ### 3. Win overlay
@@ -263,7 +282,11 @@ Core API (see src/core.js; grids are arrays of rows with -1 unknown, 0 cross, 1 
   cells, cellsRC:[{r,c,v}], text}`, or `{error:true,...}`, or `null`.
 - `solveHuman(rows, cols, startGrid?)` returns `{status:'solved'|'stuck'|'contradiction', steps, grid,
   unknown}`.
-- `clueStatus(clue, line)` returns `{done:[bool], error}`.
+- `clueStatus(clue, line)` returns `{done:[bool], error}`. A number is done when its block is closed (a cross
+  or the edge on both sides) and is certainly that number: reached from a line end, or the only number that
+  can sit on that run in any arrangement.
+- `blockCaps(clue, line, touched?)` returns the unknown cells right before and after every filled run as long
+  as the clue's biggest number (only runs containing a `touched` index, when given).
 - `checkWin(rows, cols, grid)` and `parseClues(text)`.
 - `TECHS`: id, English name, level. Levels: 1 Empty line, Whole line, All blocks placed, Overlap, Out of reach;
   2 Anchored overlap, Finished block, Grow from a wall; 3 Gap too small, Can't join; 4 Domino push (a chain of

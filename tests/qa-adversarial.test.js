@@ -890,12 +890,12 @@ async function sectionHints() {
   const wf = sol.indexOf('.'), wx = sol.indexOf('#');
   const bad = put(blank(p), W, [[Math.floor(wf / W), wf % W, '#']]);
   await setCells(page, bad);
-  let s = await state(page); const h0 = s.hints;
+  let s = await state(page); const h0 = s.hints, board0 = s.cells; // (auto-cross may close the wrong fill as a block)
   await page.locator('#tools [data-act="hint"]').click();
   await settle(page, 30);
   s = await state(page);
   const t1 = await textOf(page, '#toast');
-  check(s.cells === bad && s.hints === h0 + 1 && t1 === "This cell doesn't fit the clues" && await page.locator('#hintbar').isHidden(), 'a wrong fill: hint toasts "This cell doesn\'t fit the clues", counts a hint, fixes nothing', { t1, hints: s.hints });
+  check(s.cells === board0 && s.cells[wf] === '#' && s.hints === h0 + 1 && t1 === "This cell doesn't fit the clues" && await page.locator('#hintbar').isHidden(), 'a wrong fill: hint toasts "This cell doesn\'t fit the clues", counts a hint, fixes nothing', { t1, hints: s.hints });
   const bad2 = put(bad, W, [[Math.floor(wx / W), wx % W, 'x']]);
   await setCells(page, bad2);
   await page.locator('#tools [data-act="hint"]').click();
@@ -1296,10 +1296,10 @@ async function sectionEmbed() {
       await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 3 }); await page.mouse.up();
       let s = await frame.evaluate(() => window.EdokuDebug.getState());
       check(s.cells.slice(90, 95) === '#.#.#' || /^[#x.]{5}$/.test(s.cells.slice(90, 95)) && s.cells.slice(90, 95).includes('#'), `${tag}: a mouse drag inside the iframe paints (${s.cells.slice(90, 100)})`);
-      const r1 = await cc(8, 0);
+      const r1 = await cc(7, 0); // (8,0) is already crossed: column 0 is "1 1 1", so auto-cross closed the fill at (9,0)
       await page.mouse.click(r1.x, r1.y, { button: 'right' });
       s = await frame.evaluate(() => window.EdokuDebug.getState());
-      check(s.cells[80] === 'x', `${tag}: right-click crosses inside the iframe`);
+      check(s.cells[70] === 'x', `${tag}: right-click crosses inside the iframe`);
       await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Space');
       await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
       const py2 = await page.evaluate(() => scrollY);
@@ -1738,7 +1738,7 @@ async function sectionReview() {
     }));
     check(copy.help.includes('Whole line') && copy.help.includes('Out of reach') && copy.help.includes('Anchored overlap') && !copy.help.includes('One big clue'),
       'help: technique headings match the Walkthrough chips (Whole line, Out of reach, Anchored overlap)', copy.help);
-    check(/^Auto-cross\s*Crosses the empty cells of a line once it matches its clue\.$/.test(copy.auto), `Auto-cross reads as a name plus a description ("${copy.auto}")`);
+    check(/^Auto-cross\s*Crosses both ends of a block once it is as long as the biggest number in its line, and the rest of a line once the line matches its clue\.$/.test(copy.auto), `Auto-cross reads as a name plus a description ("${copy.auto}")`);
     check(!/tap/.test(copy.chips), `the technique list says "jump to one", not "tap" ("${copy.chips}")`);
     await closePage(page, 'phone strip + copy');
   }

@@ -40,6 +40,8 @@
   --on-hanko:#fbf4e8;     /* glyphs on the seal */
   --cross:#9a8d7d;        /* the × marks */
   --cross-lit:#7d7064;    /* the × marks on a washed line (≥3:1 on --wash-strong) */
+  --count-on-fill:#f1e4c8; /* board: the run counter's number on a filled cell (paper on ink) */
+  --count-ink:#2f5677;    /* board: the run counter's number on an empty or crossed cell: indigo, never the mistake pink (≥4.5:1 on --wash-strong) */
   --gold:#94701f;         /* solved without hints */
   --gold-soft:#efe0b6;
   --blossom:#fbe3ea; --blossom-edge:#e79ab0; --blossom-core:#b84a6e; --branch:#3b302a; --fibre:#6b5638; /* decor */
@@ -95,6 +97,10 @@
   --clue-weight:500;
   --clue-weight-small:700; /* clue numbers below --clue-bold-below px are drawn bolder so they stay legible */
   --clue-bold-below:13;
+  --count-scale:.58;      /* the run counter's number relative to the cell (drawn in --font-label) */
+  --count-min:10;         /* smallest counter number, css px (small cells: up to .72 of the cell) */
+  --count-max:22;         /* largest counter number, css px (zoomed-in cells; about the clue numbers' size) */
+  --count-weight:700;
   color-scheme:light;
 }
 /* the ellipsis of a truncated title: the display face draws U+2026 as a centred CJK "⋯"; use a Latin one */
@@ -106,7 +112,7 @@
     --ink:#ece5d6; --ink-soft:#a59c8e; --ink-faint:#6f6979;
     --grid:#3a3845; --grid-bold:#6b6578;
     --sakura:#f0a8bc; --sakura-ink:#f3b9c9; --hanko:#e2513f; --on-hanko:#fff3ea; --cross:#8a8296;
-    --wash:#413540; --wash-strong:#5a4551; --flash:#c2386a; --cross-lit:#aba2b6;
+    --wash:#413540; --wash-strong:#5a4551; --flash:#c2386a; --cross-lit:#aba2b6; --count-on-fill:#2b2733; --count-ink:#a8c4e6;
     --gold:#e2bd62; --gold-soft:#463b22;
     --blossom:#f6d5df; --blossom-edge:#d9879f; --blossom-core:#9e3d5c; --branch:#bdb3a6; --fibre:#cfc8e8;
     --scrim:rgba(4,4,10,.60);
@@ -122,7 +128,7 @@
   --ink:#ece5d6; --ink-soft:#a59c8e; --ink-faint:#6f6979;
   --grid:#3a3845; --grid-bold:#6b6578;
   --sakura:#f0a8bc; --sakura-ink:#f3b9c9; --hanko:#e2513f; --on-hanko:#fff3ea; --cross:#8a8296;
-  --wash:#413540; --wash-strong:#5a4551; --flash:#c2386a; --cross-lit:#aba2b6;
+  --wash:#413540; --wash-strong:#5a4551; --flash:#c2386a; --cross-lit:#aba2b6; --count-on-fill:#2b2733; --count-ink:#a8c4e6;
   --gold:#e2bd62; --gold-soft:#463b22;
   --blossom:#f6d5df; --blossom-edge:#d9879f; --blossom-core:#9e3d5c; --branch:#bdb3a6; --fibre:#cfc8e8;
   --scrim:rgba(4,4,10,.60);
@@ -824,8 +830,9 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       <div class="panel-head"><h3 id="set-title">Settings</h3>
         <button class="btn ghost icon" type="button" data-act="close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-cross"/></svg></button></div>
       <label class="switch"><input type="checkbox" data-set="highlight"><span class="sw" aria-hidden="true"></span><span>Highlight row &amp; column<small>A soft wash follows the cell under your pointer.</small></span></label>
+      <label class="switch"><input type="checkbox" data-set="counter"><span class="sw" aria-hidden="true"></span><span>Cell counter<small>Counts the filled or empty cells in a run under your pointer, or along the line you paint.</small></span></label>
       <label class="switch"><input type="checkbox" data-set="errors"><span class="sw" aria-hidden="true"></span><span>Highlight line mistakes<small>A line's numbers turn pink when its cells can no longer match the clue.</small></span></label>
-      <label class="switch"><input type="checkbox" data-set="autocross"><span class="sw" aria-hidden="true"></span><span>Auto-cross<small>Crosses the empty cells of a line once it matches its clue.</small></span></label>
+      <label class="switch"><input type="checkbox" data-set="autocross"><span class="sw" aria-hidden="true"></span><span>Auto-cross<small>Crosses both ends of a block once it is as long as the biggest number in its line, and the rest of a line once the line matches its clue.</small></span></label>
       <label class="switch"><input type="checkbox" data-set="sound"><span class="sw" aria-hidden="true"></span><span>Sound<small>A tiny brush tick when you paint.</small></span></label>
       <div class="set-label" id="theme-l">Appearance</div>
       <div class="seg" role="radiogroup" aria-labelledby="theme-l">
@@ -867,6 +874,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         <li>Drag along a row or column to paint a whole stretch. Tap a marked cell with the same tool to clear it. Fill never paints over a cross, and Cross never over a fill.</li>
         <li>Right-click always makes a cross. On a phone, long-press a cell to cross it, and use two fingers to move and zoom the board.</li>
         <li>Keyboard: arrows move the cursor, Space fills, X crosses, 0 clears, Ctrl+Z undoes, H asks for a hint.</li>
+        <li>Point at a cell or paint along a line, and a small number counts the unbroken stretch of filled or empty cells there.</li>
       </ul>
       <h4>Overlap</h4>
       <p>Push a block as far left as it can go, then as far right. The cells it covers in both positions are filled for sure. A 7 in a row of 10:</p>
@@ -1837,7 +1845,41 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (i - a !== clue[j]) break;
       done[j] = true; j--; i = a;
     }
+    // closed runs anywhere (e.g. a block the game's auto-cross capped in mid-line): a filled run with a cross or
+    // the edge on both sides is one whole block. If only one clue number can be that block (it has the run's
+    // length and its exact start range, leftmost to rightmost arrangement, contains the run's start), it is done.
+    if (!error && clue.length) {
+      let L = null, R = null;
+      for (const [a, b] of filledRuns) {
+        if ((a > 0 && line[a - 1] !== 0) || (b < n - 1 && line[b + 1] !== 0)) continue;
+        if (!L) { L = leftmost(clue, line); R = rightmost(clue, line); if (!L || !R) break; }
+        let only = -1;
+        for (let k = 0; k < clue.length; k++) {
+          if (clue[k] !== b - a + 1 || L[k] > a || R[k] < a) continue;
+          if (only >= 0) { only = -1; break; }
+          only = k;
+        }
+        if (only >= 0) done[only] = true;
+      }
+    }
     return { done, error };
+  }
+
+  // Cells that close finished blocks (the game's auto-cross). A filled run as long as the clue's biggest number
+  // is certainly one whole block: no block is longer, so it can't grow, and both of its neighbours are empty.
+  // Returns, in order and without repeats, the unknown (-1) cells right before and after every such run. With
+  // `touched` (an array of indices), only runs that contain at least one of them count. Shorter runs are left
+  // alone on purpose: with clue "3 5" a run of 3 may still be the start of the 5. line uses -1/0/1.
+  function blockCaps(clue, line, touched) {
+    if (!clue || !clue.length) return [];
+    const max = Math.max(...clue), n = line.length, out = [];
+    for (const [a, b] of runsOf(line, 1)) {
+      if (b - a + 1 !== max) continue;
+      if (touched && !touched.some(t => t >= a && t <= b)) continue;
+      if (a > 0 && line[a - 1] === -1 && out[out.length - 1] !== a - 1) out.push(a - 1);
+      if (b < n - 1 && line[b + 1] === -1) out.push(b + 1);
+    }
+    return out;
   }
 
   function checkWin(rows, cols, grid) {
@@ -1856,7 +1898,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 
   const api = {
     cluesOf, puzzleClues, clueText, leftmost, rightmost, blockRanges, pushLeft, pushRight, pushRanges,
-    lineDeductions, explain, nextStep, applyStep, solveHuman, difficulty, dpSolveLine, clueStatus, checkWin,
+    lineDeductions, explain, nextStep, applyStep, solveHuman, difficulty, dpSolveLine, clueStatus, blockCaps, checkWin,
     parseClues, TECHS, TECH_BY_ID,
   };
   root.EdokuCore = api;
@@ -1940,7 +1982,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   const TOKENS = {
     paper: '--paper', paper2: '--paper-2', paper3: '--paper-3', print: '--print', ink: '--ink', inkSoft: '--ink-soft',
     inkFaint: '--ink-faint', grid: '--grid', gridBold: '--grid-bold', sakura: '--sakura', sakuraInk: '--sakura-ink',
-    wash: '--wash', washStrong: '--wash-strong', flash: '--flash', crossLit: '--cross-lit',
+    wash: '--wash', washStrong: '--wash-strong', flash: '--flash', crossLit: '--cross-lit', countOnFill: '--count-on-fill', countInk: '--count-ink',
     hanko: '--hanko', cross: '--cross', gold: '--gold', blossom: '--blossom', blossomEdge: '--blossom-edge',
     blossomCore: '--blossom-core', branch: '--branch', fibre: '--fibre',
   };
@@ -1959,6 +2001,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       T.clueScale = num('--clue-scale', 0.58); T.clueWeight = cs.getPropertyValue('--clue-weight').trim() || '500';
       T.clueMin = num('--clue-min', 11); T.clueMax = Math.max(T.clueMin, num('--clue-max', 20));
       T.clueWeightSmall = cs.getPropertyValue('--clue-weight-small').trim() || '700'; T.clueBoldBelow = num('--clue-bold-below', 13);
+      T.countScale = num('--count-scale', 0.58); T.countMin = num('--count-min', 10); T.countMax = Math.max(T.countMin, num('--count-max', 22)); T.countWeight = cs.getPropertyValue('--count-weight').trim() || '700';
       this.T = T;
       const sig = T.paper + T.ink + T.sakura;
       const changed = sig !== this.sig; this.sig = sig;
@@ -1998,7 +2041,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     },
     del(k) { try { localStorage.removeItem(PREFIX + k); this.mem.delete(k); } catch (e) { this.mem.set(k, null); } },
   };
-  const DEFAULT_SETTINGS = { highlight: true, errors: true, autocross: true, sound: false, theme: 'auto' };
+  const DEFAULT_SETTINGS = { highlight: true, counter: true, errors: true, autocross: true, sound: false, theme: 'auto' };
   const S = Object.assign({}, DEFAULT_SETTINGS);
   function loadSettings() {
     const raw = store.get('settings', null);
@@ -2105,11 +2148,18 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       this.outline = null; this.flashes = null; this.flashA = 0.5; this.showErrors = true;
       this.status = { row: [], col: [] };
       this.mode = 0; // 0 = play, 1 = colour reveal running, 2 = finished picture
-      this.dirty = { all: true, cells: new Set(), rows: new Set(), cols: new Set(), corner: false };
+      // the run counter: probe = the cell whose runs are labelled {r, c, axis: null|'h'|'v', src: 'hover'|'stroke'|'cursor'};
+      // labelAt = the labels drawn now (cell index → label). counterOn follows the "Cell counter" setting.
+      this.probe = null; this.labelAt = null; this.counterOn = false;
+      this.dirty = { all: true, cells: new Set(), rows: new Set(), cols: new Set(), corner: false, counter: false };
       this.rafId = 0; this.animId = 0;
       vp.addEventListener('scroll', () => {
         vp.classList.toggle('sy', vp.scrollTop > 1);
         vp.classList.toggle('sx', vp.scrollLeft > 1);
+        // the board moved under a still pointer, so a hover's labels would name the wrong cell; a stroke's or the
+        // keyboard cursor's stay, but where their numbers fit in view may have changed
+        if (this.probe && this.probe.src === 'hover') this.setProbe(null);
+        else if (this.probe) { this.dirty.counter = true; this.schedule(); }
       }, { passive: true });
     }
 
@@ -2117,6 +2167,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       this.m = m; this.grid = grid;
       this.status = { row: new Array(m.H).fill(null), col: new Array(m.W).fill(null) };
       this.hl = { r: -1, c: -1 }; this.cursor = null; this.focus = null; this.outline = null; this.flashes = null;
+      this.probe = null; this.labelAt = null;
       this.stopAnim(); this.stopCellAnim(); this.mode = 0; this.sheet.classList.remove('pic');
       let mx = 1, rd = 1, cd = 1;
       for (const c of m.rows) { rd = Math.max(rd, c.length); for (const x of c) mx = Math.max(mx, x); }
@@ -2163,6 +2214,13 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
       };
       size(this.cBoard, M.bw, M.bh); size(this.cCols, M.bw, M.colH); size(this.cRows, M.rowW, M.bh); size(this.cCorner, M.rowW, M.colH);
+      // the run counter's number: its font, and the offset that centres digits vertically in a cell
+      const T = Theme.T, cctx = this.cBoard.getContext('2d');
+      const cfs = Math.max(1, Math.round(Math.min(T.countMax, Math.max(M.cs * T.countScale, Math.min(T.countMin, M.cs * 0.72))) * M.dpr));
+      M.cfont = `${T.countWeight} ${cfs}px ${T.fontLabel}`; cctx.font = M.cfont;
+      const cm = cctx.measureText('0123456789');
+      M.casc = cm.actualBoundingBoxAscent || cfs * 0.7; // digit height (the box a cross keeps clear of)
+      M.cdy = Math.round((M.casc - (cm.actualBoundingBoxDescent || 0)) / 2);
       this.dirty.all = true;
       this.drawAll();
     }
@@ -2184,6 +2242,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       this.dpr = dprNow();
       const T = Theme.T, lo = this.picture ? T.cellPic : this.opts.replay ? T.cellReplay : T.cellMin;
       const cs = this.fitSize(aw, ah, lo, T.cellMax);
+      this.dropPointerProbe();
       if (cs !== this.cs || !this.M) { this.cs = cs; this.layout(); }
       this.vp.scrollLeft = 0; this.vp.scrollTop = 0;
     }
@@ -2191,6 +2250,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     zoomTo(cs, ax, ay) {
       cs = clamp(Math.round(cs), MIN_CS, MAX_CS);
       if (cs === this.cs) return false;
+      this.dropPointerProbe();
       const vr = this.vp.getBoundingClientRect();
       if (ax == null) { ax = vr.left + vr.width / 2; ay = vr.top + vr.height / 2; }
       const b = this.cBoard.getBoundingClientRect();
@@ -2239,7 +2299,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     }
 
     /* ---- state setters (mark dirty, paint on the next frame) ---- */
-    cell(i) { this.dirty.cells.add(i); this.dirty.corner = true; this.schedule(); }
+    cell(i) { this.dirty.cells.add(i); this.dirty.corner = true; if (this.probe || this.labelAt) this.dirty.counter = true; this.schedule(); }
     lineDirty(kind, idx) {
       const { W, H } = this.m;
       if (idx < 0) return;
@@ -2274,6 +2334,86 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       this.focus = kind ? { kind, index: idx } : null;
       if (kind) this.lineDirty(kind, idx);
       this.schedule();
+    }
+    // the run counter follows this cell (null: no labels). Labels are worked out from the grid when painting, so
+    // they stay right through strokes, auto-crosses, undo and hints; only the cells whose label changes repaint.
+    // p: {r, c, axis: null|'h'|'v', src: 'hover'|'stroke'|'cursor', touch: a finger paints}
+    setProbe(p) {
+      if (p && (!this.counterOn || this.mode || !this.m || p.r < 0 || p.c < 0 || p.r >= this.m.H || p.c >= this.m.W)) p = null;
+      const o = this.probe;
+      if (!o && !p) return;
+      if (o && p && o.r === p.r && o.c === p.c && o.axis === (p.axis || null) && o.src === (p.src || 'hover') && o.touch === !!p.touch) return;
+      this.probe = p ? { r: p.r, c: p.c, axis: p.axis || null, src: p.src || 'hover', touch: !!p.touch } : null;
+      this.dirty.counter = true; this.schedule();
+    }
+    dropPointerProbe() { if (this.probe && this.probe.src !== 'cursor') this.setProbe(null); }
+    // The cells in view: inside the viewport and not under the sticky clue strips (a cell counts when no more than
+    // a quarter of it is hidden) → {r0, r1, c0, c1}, or null when the board is not on screen
+    viewCells() {
+      const vp = this.vp, b = this.cBoard.getBoundingClientRect(), { W, H } = this.m;
+      if (!b.width || !b.height || !vp.clientWidth) return null;
+      const vr = vp.getBoundingClientRect(), k = b.width / this.cBoard.width, tol = 0.25 * this.M.step * k;
+      const left = Math.max(vr.left + vp.clientLeft, this.cRows.getBoundingClientRect().right) - tol;
+      const top = Math.max(vr.top + vp.clientTop, this.cCols.getBoundingClientRect().bottom) - tol;
+      const right = vr.left + vp.clientLeft + vp.clientWidth + tol, bottom = vr.top + vp.clientTop + vp.clientHeight + tol;
+      let c0 = 0, c1 = W - 1, r0 = 0, r1 = H - 1;
+      while (c0 < W && b.left + this.cx0[c0] * k < left) c0++;
+      while (c1 >= 0 && b.left + this.cx1[c1] * k > right) c1--;
+      while (r0 < H && b.top + this.cy0[r0] * k < top) r0++;
+      while (r1 >= 0 && b.top + this.cy1[r1] * k > bottom) r1--;
+      return c0 <= c1 && r0 <= r1 ? { r0, r1, c0, c1 } : null;
+    }
+    // The labels for the probe: the maximal straight runs of same-kind cells through it (dark = filled, light = empty
+    // or crossed), each labelled with its length → [{r, c, n, axis, dark}]. A run of one gets no label, nor does a
+    // light run that is the whole line (an empty line: its length says nothing). A probe with an axis (a stroke
+    // locked to its row 'h' or column 'v') keeps only that run. Where a number goes:
+    //  - the run's first cell in view: the top one for a column run, the leftmost for a row run (cells scrolled away
+    //    or under the sticky clue strips don't count, so the number never hides there);
+    //  - never the probe cell itself, where the pointer or finger would cover it: then the run's last cell in view;
+    //  - a painting finger: always the end in view farther from it (a hand covers the cells near it);
+    //  - when both numbers would still share a cell (only it is in view), the row run's goes.
+    counterLabels() {
+      const p = this.probe;
+      if (!p || !this.m || this.mode || !this.grid) return [];
+      const { W, H } = this.m, g = this.grid, dark = g[p.r * W + p.c] === 1, out = [];
+      const same = i => (g[i] === 1) === dark, vis = this.viewCells(), far = p.touch && p.src === 'stroke';
+      const spot = (a, b, at, lo, hi) => {
+        let s = Math.max(a, lo), e = Math.min(b, hi);
+        if (s > e) { s = a; e = b; } // none of it in view (the probe under a strip): place it as if all were
+        const [x, y] = far && e - at > at - s ? [e, s] : [s, e];
+        return x !== at ? x : y;
+      };
+      let v = null;
+      if (p.axis !== 'h') {
+        let a = p.r, b = p.r;
+        while (a > 0 && same((a - 1) * W + p.c)) a--;
+        while (b < H - 1 && same((b + 1) * W + p.c)) b++;
+        if (b > a && (dark || b - a + 1 < H)) out.push(v = { r: spot(a, b, p.r, vis ? vis.r0 : 0, vis ? vis.r1 : H - 1), c: p.c, n: b - a + 1, axis: 'v', dark });
+      }
+      if (p.axis !== 'v') {
+        let a = p.c, b = p.c;
+        while (a > 0 && same(p.r * W + a - 1)) a--;
+        while (b < W - 1 && same(p.r * W + b + 1)) b++;
+        const c = b > a && (dark || b - a + 1 < W) ? spot(a, b, p.c, vis ? vis.c0 : 0, vis ? vis.c1 : W - 1) : -1;
+        if (c >= 0 && !(v && v.r === p.r && v.c === c)) out.push({ r: p.r, c, n: b - a + 1, axis: 'h', dark });
+      }
+      return out;
+    }
+    labelMap() {
+      const list = this.counterLabels();
+      if (!list.length) return null;
+      const m = new Map();
+      for (const l of list) m.set(l.r * this.m.W + l.c, l);
+      return m;
+    }
+    // new labels → repaint the cells that gain, lose or change one
+    syncLabels() {
+      this.dirty.counter = false;
+      const next = this.labelMap(), old = this.labelAt, d = this.dirty.cells;
+      const same = (a, b) => !!(a && b && a.n === b.n && a.dark === b.dark);
+      if (old) for (const [i, l] of old) if (!same(l, next && next.get(i))) d.add(i);
+      if (next) for (const [i, l] of next) if (!same(l, old && old.get(i))) d.add(i);
+      this.labelAt = next;
     }
     setOutline(idxs) {
       if (this.outline) for (const i of this.outline) this.dirty.cells.add(i);
@@ -2325,6 +2465,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (!this.M || this.mode === 1) return;
       const d = this.dirty;
       if (d.all) { this.drawAll(); return; }
+      if (d.counter) this.syncLabels();
       if (d.cells.size) {
         const ctx = this.cBoard.getContext('2d'), W = this.m.W;
         for (const i of d.cells) this.drawCell(ctx, (i / W) | 0, i % W);
@@ -2339,6 +2480,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     drawAll() {
       if (!this.M) return;
       const d = this.dirty; d.all = false; d.cells.clear(); d.rows.clear(); d.cols.clear(); d.corner = false;
+      d.counter = false; this.labelAt = this.labelMap();
       this.drawBoard(this.mode === 2 ? 1 : 0);
       this.drawStrips();
       this.drawCorner();
@@ -2388,13 +2530,17 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         p = (now() - a) / this.animMs;
         if (p >= 1) { p = 1; this.anim.delete(i); } else if (p <= 0) { p = 0; v = -1; } else p = 1 - Math.pow(1 - p, 3);
       }
-      const bg = this.lineBg(r, c);
+      const bg = this.lineBg(r, c), lab = this.labelAt ? this.labelAt.get(i) : undefined;
       ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
       if (v === 1) {
         ctx.fillStyle = T.ink;
         if (p < 1) { const s = 0.3 + 0.7 * p, iw = w * s, ih = h * s; ctx.globalAlpha = 0.35 + 0.65 * p; ctx.fillRect(x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); ctx.globalAlpha = 1; }
         else ctx.fillRect(x, y, w, h);
-      } else if (v === 0) this.drawX(ctx, x, y, w, h, bg === T.paper2 ? T.cross : T.crossLit, p); // a washed line gets a darker ×
+      } else if (v === 0) {
+        const xc = bg === T.paper2 ? T.cross : T.crossLit; // a washed line gets a darker ×
+        if (lab) this.drawXAround(ctx, x, y, w, h, xc, p, lab.n); else this.drawX(ctx, x, y, w, h, xc, p);
+      }
+      if (lab) this.drawCount(ctx, x, y, w, h, lab.n, v === 1);
       const dpr = this.M.dpr;
       if (this.flashes && this.flashes.has(i)) { // a pulsing --flash wash plus a steady --flash ring: clear on ink and on paper, in both themes
         ctx.globalAlpha = this.flashA; ctx.fillStyle = T.flash; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1;
@@ -2414,6 +2560,32 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         ctx.strokeRect(x + lw / 2, y + lw / 2, w - lw, h - lw);
         if (v === 1) { ctx.strokeStyle = T.paper2; ctx.lineWidth = Math.max(1, lw / 2); ctx.strokeRect(x + lw * 1.25, y + lw * 1.25, w - lw * 2.5, h - lw * 2.5); }
       }
+    }
+    // the run counter's number, centred in its cell
+    drawCount(ctx, x, y, w, h, n, onFill) {
+      const T = Theme.T, M = this.M;
+      ctx.save();
+      ctx.font = M.cfont; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = onFill ? T.countOnFill : T.countInk;
+      ctx.fillText(String(n), x + w / 2, y + h / 2 + M.cdy, Math.max(1, w - 2));
+      ctx.restore();
+    }
+    // a cross under a counter number: drawn reaching further into the corners, but kept clear of the digits'
+    // box, so its four tips still say "crossed" and the number doesn't read as struck out
+    drawXAround(ctx, x, y, w, h, color, alpha, n) {
+      const M = this.M, s = Math.min(w, h);
+      ctx.save();
+      ctx.font = M.cfont;
+      const tw = Math.min(ctx.measureText(String(n)).width, w - 2), pad = Math.max(1, Math.round(s * 0.06));
+      const bx = x + (w - tw) / 2 - pad, by = y + (h - M.casc) / 2 - pad;
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.rect(bx, by, tw + 2 * pad, M.casc + 2 * pad); ctx.clip('evenodd');
+      const q = Math.max(1, Math.round(s * 0.13));
+      ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1, Math.round(s * 0.085));
+      ctx.beginPath();
+      ctx.moveTo(x + q, y + q); ctx.lineTo(x + w - q, y + h - q);
+      ctx.moveTo(x + w - q, y + q); ctx.lineTo(x + q, y + h - q);
+      ctx.stroke(); ctx.restore();
     }
     drawX(ctx, x, y, w, h, color, alpha) {
       const p = Math.max(2, Math.round(Math.min(w, h) * 0.27));
@@ -2528,11 +2700,12 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       return palette[ch] || Theme.T.ink;
     }
     stopAnim() { if (this.animId) cancelAnimationFrame(this.animId); this.animId = 0; }
-    showPicture() { this.stopAnim(); this.mode = 2; this.hl = { r: -1, c: -1 }; this.cursor = null; this.focus = null; this.outline = null; this.sheet.classList.add('pic'); this.drawAll(); }
+    showPicture() { this.stopAnim(); this.mode = 2; this.hl = { r: -1, c: -1 }; this.cursor = null; this.focus = null; this.outline = null; this.probe = null; this.labelAt = null; this.sheet.classList.add('pic'); this.drawAll(); }
     // ink cells sweep into their palette colours along the diagonal (≤1.2 s); resolves when done
     revealColours(animate) {
       this.stopAnim();
       this.hl = { r: -1, c: -1 }; this.cursor = null; this.focus = null; this.outline = null; this.flashes = null;
+      this.probe = null; this.labelAt = null;
       this.sheet.classList.add('pic');
       if (!animate) { this.showPicture(); return Promise.resolve(); }
       const { W, H, art } = this.m, T = Theme.T, n = W * H;
@@ -2909,6 +3082,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   /* ============================== game ============================== */
   const G = {
     p: null, W: 0, H: 0, grid: null, filled: 0, tool: 'fill', undo: [], redo: [],
+    auto: new Set(), // cells holding a cross that Auto-cross placed and the player hasn't changed since
     mode: 'idle', // 'play' | 'won' (just solved) | 'view' (re-opened solved puzzle)
     rec: null, cursor: { r: 0, c: 0 }, cursorShown: false, userZoomed: false, saveT: 0, hintCache: null,
   };
@@ -3035,20 +3209,63 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     const clue = kind === 'row' ? G.p.rows[idx] : G.p.cols[idx];
     return Core.cluesOf(lineOf(kind, idx).map(v => (v === 1 ? 1 : 0))).join() === clue.join();
   }
-  // Auto-cross: lines touched by the stroke that now match their clue get crosses in their empty cells
-  // Only lines whose FILLS changed count: removing a cross from a finished line must not put it straight back.
+  // Auto-cross (setting on), after a stroke; what it changes joins the stroke's undo step:
+  //  - finished blocks: a run that this stroke just filled into (a cell changed TO filled is in it) and that is as
+  //    long as the biggest number of its row's or column's clue is a whole block, so its open ends get crosses
+  //    (EdokuCore.blockCaps). Shorter runs are left alone: with "3 5" a run of 3 may still grow into the 5;
+  //  - whole lines: a line whose fills changed and that now matches its clue gets crosses in all its empty cells;
+  //  - taking it back: when the stroke removes fills, the crosses Auto-cross placed in those rows and columns (and
+  //    the player hasn't changed since, G.auto) that no longer close a finished block or sit in a finished line
+  //    go again, so correcting a mis-tap by tapping it again leaves no crosses the player never made.
+  // Only fills trigger crosses, so removing a cross (or shrinking a run) never brings crosses straight back; a cell
+  // this stroke cleared of its cross is never crossed again by it, and fills and the player's crosses are never
+  // overwritten. Returns the changes, each with af/at: the cell was / is an auto-cross before / after it.
   function autoCross(changes) {
     if (!S.autocross) return [];
-    const rs = new Set(), cs = new Set(), W = G.W, H = G.H, add = [], seen = new Set();
-    for (const ch of changes) { if ((ch.from === 1) !== (ch.to === 1)) { rs.add((ch.i / W) | 0); cs.add(ch.i % W); } }
-    for (const r of rs) if (exactLine('row', r)) for (let c = 0; c < W; c++) { const i = r * W + c; if (G.grid[i] === -1 && !seen.has(i)) { seen.add(i); add.push({ i, from: -1, to: 0 }); } }
-    for (const c of cs) if (exactLine('col', c)) for (let r = 0; r < H; r++) { const i = r * W + c; if (G.grid[i] === -1 && !seen.has(i)) { seen.add(i); add.push({ i, from: -1, to: 0 }); } }
-    if (add.length) applyCells(add.map(a => ({ i: a.i, v: 0 })));
-    return add;
+    const rs = new Set(), cs = new Set(), W = G.W, H = G.H, add = [], seen = new Set(), cleared = new Set();
+    const grewR = new Map(), grewC = new Map(); // line → positions (along it) of the cells this stroke filled
+    const shrunkR = new Set(), shrunkC = new Set(); // lines this stroke removed fills from
+    const push = (m, k, x) => { const a = m.get(k); if (a) a.push(x); else m.set(k, [x]); };
+    for (const ch of changes) {
+      const r = (ch.i / W) | 0, c = ch.i % W;
+      if ((ch.from === 1) !== (ch.to === 1)) { rs.add(r); cs.add(c); }
+      if (ch.to === 1 && ch.from !== 1) { push(grewR, r, c); push(grewC, c, r); }
+      if (ch.from === 1 && ch.to !== 1) { shrunkR.add(r); shrunkC.add(c); }
+      if (ch.from === 0 && ch.to !== 0) cleared.add(ch.i);
+    }
+    const cross = i => { if (G.grid[i] === -1 && !seen.has(i) && !cleared.has(i)) { seen.add(i); add.push({ i, from: -1, to: 0, af: false, at: true }); } };
+    for (const [r, at] of grewR) for (const c of Core.blockCaps(G.p.rows[r], lineOf('row', r), at)) cross(r * W + c);
+    for (const [c, at] of grewC) for (const r of Core.blockCaps(G.p.cols[c], lineOf('col', c), at)) cross(r * W + c);
+    for (const r of rs) if (exactLine('row', r)) for (let c = 0; c < W; c++) cross(r * W + c);
+    for (const c of cs) if (exactLine('col', c)) for (let r = 0; r < H; r++) cross(r * W + c);
+    const drop = [];
+    if (shrunkR.size) {
+      for (const i of G.auto) {
+        const r = (i / W) | 0, c = i % W;
+        if (G.grid[i] !== 0 || seen.has(i) || (!shrunkR.has(r) && !shrunkC.has(c))) continue;
+        if (!autoKept('row', r, c) && !autoKept('col', c, r)) drop.push({ i, from: 0, to: -1, af: true, at: false });
+      }
+    }
+    const out = add.concat(drop);
+    if (out.length) applyCells(out.map(a => ({ i: a.i, v: a.to })));
+    return out;
   }
+  // does this line still give Auto-cross a reason for a cross at position p: the line matches its clue, or p closes
+  // a filled run as long as the clue's biggest number (EdokuCore.blockCaps, asked as if p were still open)?
+  function autoKept(kind, k, p) {
+    if (exactLine(kind, k)) return true;
+    const line = lineOf(kind, k); line[p] = -1;
+    return Core.blockCaps(kind === 'row' ? G.p.rows[k] : G.p.cols[k], line).includes(p);
+  }
+  // one undo step: the stroke's changes plus Auto-cross's. G.auto follows: a cell the player changes is theirs.
   function commit(changes, kind) {
     if (!changes.length) return;
-    if (kind !== 'reset') changes = changes.concat(autoCross(changes));
+    for (const ch of changes) { ch.af = G.auto.has(ch.i); ch.at = false; G.auto.delete(ch.i); }
+    if (kind !== 'reset') {
+      const auto = autoCross(changes);
+      for (const ch of auto) { if (ch.at) G.auto.add(ch.i); else G.auto.delete(ch.i); }
+      changes = changes.concat(auto);
+    }
     G.undo.push({ kind, changes });
     if (G.undo.length > 500) G.undo.shift();
     G.redo.length = 0;
@@ -3062,7 +3279,9 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     if (G.mode !== 'play') return;
     Input.finishAll();
     const e = G.undo.pop(); if (!e) return;
-    applyCells(e.changes.slice().reverse().map(ch => ({ i: ch.i, v: ch.from })));
+    const back = e.changes.slice().reverse();
+    applyCells(back.map(ch => ({ i: ch.i, v: ch.from })));
+    for (const ch of back) { if (ch.af) G.auto.add(ch.i); else G.auto.delete(ch.i); }
     G.redo.push(e); afterChange();
   }
   function redo() {
@@ -3070,6 +3289,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     Input.finishAll();
     const e = G.redo.pop(); if (!e) return;
     applyCells(e.changes.map(ch => ({ i: ch.i, v: ch.to })));
+    for (const ch of e.changes) { if (ch.at) G.auto.add(ch.i); else G.auto.delete(ch.i); }
     G.undo.push(e); afterChange();
   }
   function setCellsAsStroke(list, kind) { // list: [{i, v}] — e.g. hints, debug
@@ -3120,11 +3340,11 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     G.p = p; G.W = p.w; G.H = p.h; G.rec = loadRecord(p);
     G.grid = decodeCells(G.rec.cells, p.w * p.h);
     G.filled = 0; for (const v of G.grid) if (v === 1) G.filled++;
-    G.undo = []; G.redo = []; G.cursor = { r: 0, c: 0 }; G.cursorShown = false; G.userZoomed = false;
+    G.undo = []; G.redo = []; G.auto = new Set(); G.cursor = { r: 0, c: 0 }; G.cursorShown = false; G.userZoomed = false;
     G.hintCache = new Map();
     G.mode = G.rec.done ? 'view' : 'play';
     view.picture = G.mode !== 'play';
-    view.hlOn = S.highlight; view.showErrors = S.errors;
+    view.hlOn = S.highlight; view.showErrors = S.errors; view.counterOn = S.counter;
     view.load({ W: p.w, H: p.h, rows: p.rows, cols: p.cols, art: p.art, palette: p.palette }, G.grid);
     updateAllLines();
     if (G.mode === 'view') view.showPicture();
@@ -3176,6 +3396,10 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   // Pointer Events with capture. Mouse: left = current tool, right = cross. Touch: one finger paints
   // (tap = one cell, long-press = cross), two fingers pan + pinch-zoom. Keyboard: cursor + keys.
   const LONG_PRESS = 450;
+  // The run counter (setting "Cell counter") labels the runs through one cell: the hovered cell (mouse), the stroke's
+  // current cell along its locked axis (mouse drags; on touch only while a finger paints), or the keyboard cursor
+  // while the board has focus. Leaving the board, zooming it, a sheet and the win clear the labels; scrolling clears
+  // a hover's (where the numbers go: BoardView.counterLabels).
   const Input = {
     vp: null, pointers: new Map(), stroke: null, sid: null, pending: null, lpT: 0, gesture: null, pan: null, block: false,
     kStroke: null, kCode: null, keyboardUser: false,
@@ -3187,6 +3411,8 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       vp.addEventListener('pointerup', e => this.up(e, false));
       vp.addEventListener('pointercancel', e => this.up(e, true));
       vp.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !this.stroke && !this.pan) this.hoverOff(); });
+      vp.addEventListener('focus', () => this.probeCursor());
+      vp.addEventListener('blur', () => { if (view.probe && view.probe.src === 'cursor') view.setProbe(null); });
       vp.addEventListener('contextmenu', e => e.preventDefault());
       vp.addEventListener('wheel', e => {
         if (!e.ctrlKey || !view.m) return;
@@ -3217,6 +3443,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       const hit = view.pick(e.clientX, e.clientY);
       if (hit.zone !== 'board' || !this.canPaint()) {
         if (e.button === 0 || touch) { this.pan = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: this.vp.scrollLeft, st: this.vp.scrollTop, moved: false }; }
+        view.dropPointerProbe();
         return;
       }
       e.preventDefault();
@@ -3229,8 +3456,10 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         // wait: a tap paints on release, a drag starts when the finger leaves the cell, a hold = cross
         this.pending = { id: e.pointerId, i, x: e.clientX, y: e.clientY };
         clearTimeout(this.lpT); this.lpT = setTimeout(() => this.longPress(), LONG_PRESS);
+        view.setProbe(null); // touch: the counter shows only while a finger paints
       } else {
         this.stroke = new Stroke(e.button === 2 ? 'cross' : G.tool, i); this.sid = e.pointerId;
+        view.setProbe({ r: hit.r, c: hit.c, axis: null, src: 'stroke' });
       }
     },
     move(e) {
@@ -3258,6 +3487,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (this.stroke && this.sid === e.pointerId) {
         const at = this.stroke.extendTo(hit.rf, hit.cf);
         G.cursor = at; view.setHL(at.r, at.c);
+        view.setProbe({ r: at.r, c: at.c, axis: this.stroke.axis, src: 'stroke', touch: e.pointerType === 'touch' }); // only the run along the locked axis
         return;
       }
       if (e.pointerType !== 'touch' && !this.pointers.size) this.hover(hit);
@@ -3279,16 +3509,21 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       }
       if (this.stroke && this.sid === e.pointerId) {
         if (cancelled) { this.stroke.cancel(); this.stroke = null; } else this.finishStroke();
+        // a mouse goes back to hovering (both runs of the cell under it); a lifted finger shows nothing
+        if (!cancelled && e.pointerType !== 'touch' && view.m) this.hover(view.pick(e.clientX, e.clientY));
+        else view.setProbe(null);
       }
     },
     longPress() {
       const p = this.pending; if (!p || !this.canPaint()) return;
       this.pending = null;
       this.stroke = new Stroke('cross', p.i); this.sid = p.id;
+      view.setProbe({ r: (p.i / G.W) | 0, c: p.i % G.W, axis: null, src: 'stroke', touch: true });
       try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* ignore */ }
     },
     finishStroke() {
       const s = this.stroke; this.stroke = null; this.sid = null;
+      if (view.probe && view.probe.src === 'stroke') view.setProbe(null);
       if (s) commit(s.changes(), 'stroke');
     },
     // end every interaction (screen change, undo, blur...) — strokes in progress are kept as one step
@@ -3305,7 +3540,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       const [a, b] = Array.from(this.pointers.values());
       const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, br = view.cBoard.getBoundingClientRect();
       this.gesture = { d0: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), cs0: view.cs, u: (cx - br.left) / br.width, v: (cy - br.top) / br.height };
-      view.setHL(-1, -1);
+      view.setHL(-1, -1); view.setProbe(null);
     },
     moveGesture() {
       const [a, b] = Array.from(this.pointers.values()), g = this.gesture;
@@ -3316,14 +3551,19 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     },
     hover(hit) {
       if (!view.m || view.mode) return;
-      if (hit.zone === 'board') view.setHL(hit.r, hit.c);
-      else if (hit.zone === 'cols') view.setHL(-1, hit.c);
-      else if (hit.zone === 'rows') view.setHL(hit.r, -1);
+      if (hit.zone === 'board') { view.setHL(hit.r, hit.c); view.setProbe(this.canPaint() ? { r: hit.r, c: hit.c, axis: null, src: 'hover' } : null); }
+      else if (hit.zone === 'cols') { view.setHL(-1, hit.c); view.setProbe(null); }
+      else if (hit.zone === 'rows') { view.setHL(hit.r, -1); view.setProbe(null); }
       else this.hoverOff();
     },
-    hoverOff() { if (G.cursorShown) view.setHL(G.cursor.r, G.cursor.c); else view.setHL(-1, -1); },
-    hideCursor() { if (G.cursorShown) { G.cursorShown = false; view.setCursor(null); } },
-    showCursor() { G.cursorShown = true; view.setCursor(G.cursor); view.setHL(G.cursor.r, G.cursor.c); view.reveal(G.cursor.r, G.cursor.c); },
+    hoverOff() { if (G.cursorShown) view.setHL(G.cursor.r, G.cursor.c); else view.setHL(-1, -1); this.probeCursor(); },
+    // the keyboard cursor's runs, while the board has focus (otherwise no labels)
+    probeCursor() {
+      const on = G.cursorShown && G.mode === 'play' && UI.screen === 'game' && doc.activeElement === this.vp;
+      view.setProbe(on ? { r: G.cursor.r, c: G.cursor.c, axis: null, src: 'cursor' } : null);
+    },
+    hideCursor() { if (G.cursorShown) { G.cursorShown = false; view.setCursor(null); if (view.probe && view.probe.src === 'cursor') view.setProbe(null); } },
+    showCursor() { G.cursorShown = true; view.setCursor(G.cursor); view.setHL(G.cursor.r, G.cursor.c); view.reveal(G.cursor.r, G.cursor.c); this.probeCursor(); },
     announce() {
       const { r, c } = G.cursor, v = G.grid[r * G.W + c], ct = cl => (cl && cl.length ? cl.join(' ') : '0');
       $('#sr-cursor').textContent = `Row ${r + 1} (clue ${ct(G.p.rows[r])}), column ${c + 1} (clue ${ct(G.p.cols[c])}): ${v === 1 ? 'filled' : v === 0 ? 'crossed' : 'empty'}`;
@@ -3363,6 +3603,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
           if (this.kStroke) this.kStroke.add(r * G.W + c);
         }
         view.setCursor(G.cursor); view.setHL(G.cursor.r, G.cursor.c); view.reveal(G.cursor.r, G.cursor.c);
+        this.probeCursor();
         this.announce();
         return;
       }
@@ -3381,6 +3622,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (!G.cursorShown) this.showCursor();
       Hints.onStroke();
       this.kStroke = new Stroke(tool, G.cursor.r * G.W + G.cursor.c); this.kCode = code || k;
+      this.probeCursor();
       this.announce();
     },
     keyUp(e) {
@@ -3497,7 +3739,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     show(name) {
       const gal = $('#screen-gallery'), prev = this.screen;
       if (this.screen === 'gallery' && name !== 'gallery') this.galleryY = gal.scrollTop;
-      if (name !== 'game') { Input.finishAll(); Hints.clear(); Deco('clear'); if (G.p && G.mode === 'play') saveNow(); }
+      if (name !== 'game') { Input.finishAll(); Hints.clear(); Deco('clear'); if (view) view.setProbe(null); if (G.p && G.mode === 'play') saveNow(); }
       if (name !== 'replay') Replay.pause();
       this.screen = name; root.dataset.showing = name; // (not data-screen: that names the screen sections)
       for (const s of ['gallery', 'game', 'replay', 'solver']) $('#screen-' + s).hidden = s !== name;
@@ -3593,6 +3835,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (this.sheet) this.closeSheet(true);
       const ov = $('#sheet-' + name); if (!ov) return;
       Input.finishAll();
+      if (view) view.setProbe(null);
       this.sheetOpener = doc.activeElement;
       ov.hidden = false; this.sheet = ov;
       $$('.screen').forEach(sc => { sc.inert = true; }); // aria-modal for real: nothing behind the sheet takes focus or clicks
@@ -3647,8 +3890,9 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   function applySettings() {
     Theme.apply(S.theme);
     if (view) {
-      view.hlOn = S.highlight; view.showErrors = S.errors;
+      view.hlOn = S.highlight; view.showErrors = S.errors; view.counterOn = S.counter;
       if (!S.highlight) view.setHL(-1, -1);
+      if (!S.counter) view.setProbe(null);
       view.invalidate();
     }
   }
@@ -4231,6 +4475,10 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       try { if (typeof decor === 'undefined') return false; if (on) decor.enable(); else decor.disable(); return decor.enabled; } catch (e) { return false; }
     },
     cellCenter: (r, c) => { view.reveal(r, c); return view.cellCenter(r, c); },
+    // the run counter's labels as they stand now: [{r, c, n, axis}] (axis 'v': a column run, 'h': a row run)
+    counterLabels: () => (view && view.m ? view.counterLabels().map(({ r, c, n, axis }) => ({ r, c, n, axis })) : []),
+    // a line's clue status as the strips draw it: {done: [bool per number], error}
+    clueStatus: (kind, i) => { const st = view && view.status[kind === 'col' ? 'col' : 'row'][i]; return st ? { done: st.done.slice(), error: !!st.error } : null; },
   };
 
   /* ============================== boot ============================== */

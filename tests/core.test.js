@@ -508,6 +508,159 @@ test('clueStatus: done flags and errors', () => {
   }
 });
 
+// every arrangement of the clue's blocks that agrees with the line (start per block); null when there are too many
+function arrangements(clue, line, cap) {
+  const n = line.length, k = clue.length, out = [], starts = new Array(k);
+  let over = false;
+  (function place(j, from) {
+    if (over) return;
+    if (j === k) {
+      for (let t = from; t < n; t++) if (line[t] === 1) return;
+      if (out.length >= cap) { over = true; return; }
+      out.push(starts.slice()); return;
+    }
+    for (let s = from; s + clue[j] <= n; s++) {
+      let ok = true;
+      for (let t = s; t < s + clue[j]; t++) if (line[t] === 0) { ok = false; break; }
+      if (ok && s + clue[j] < n && line[s + clue[j]] === 1) ok = false;
+      if (ok) { starts[j] = s; place(j + 1, s + clue[j] + 1); }
+      if (line[s] === 1) break;
+    }
+  })(0, 0);
+  return over ? null : out;
+}
+
+test('clueStatus: a closed block in mid-line is done when only one number can be it', () => {
+  const S = (clue, s) => C.clueStatus(clue, Array.from(s, ch => (ch === '#' ? 1 : ch === 'x' ? 0 : -1))).done.join();
+  // the 30×25's "1 19 1 1": a capped 19 in the middle (its caps are the only marks)
+  const mid19 = '....x' + '#'.repeat(19) + 'x.....';
+  assert.strictEqual(S([1, 19, 1, 1], mid19), 'false,true,false,false');
+  // Teacup column "1 5 1" capped in mid-column
+  assert.strictEqual(S([1, 5, 1], '..x#####x.'), 'false,true,false');
+  // "5 5": the same capped run is either 5 unless placement decides it
+  assert.strictEqual(S([5, 5], '......x#####x.....'), 'false,false', 'room for a 5 on both sides: ambiguous');
+  assert.strictEqual(S([5, 5], '....x#####x.....'), 'true,false', 'only 4 cells before it: it must be the first 5');
+  assert.strictEqual(S([5, 5], '.....x#####x....'), 'false,true', 'only 4 cells after it: it must be the second 5');
+  // a run that is not closed on both sides is not done; neither is a run whose length is in no clue number
+  assert.strictEqual(S([1, 5, 1], '...#####x.'), 'false,false,false');
+  assert.strictEqual(S([1, 5, 1], '..x####x..'), 'false,false,false');
+  // a broken line keeps only the plain end scans (no arrangement to reason from)
+  assert.strictEqual(S([1, 5, 1], '#x#####x##'), 'true,true,false');
+  // soundness fuzz: a number marked done is a block that sits on the same filled run in EVERY arrangement
+  const rand = rng(91);
+  let marked = 0, mid = 0;
+  for (let it = 0; it < 25000; it++) {
+    const { n, sol, clue, line } = randomLine(rand);
+    if (n > 22 || !clue.length) continue;
+    // often reveal a block exactly with crosses around it (what auto-cross caps give)
+    if (rand() < 0.6) {
+      const runs = []; for (let i = 0, s = -1; i <= n; i++) { if (i < n && sol[i] === 1) { if (s < 0) s = i; } else if (s >= 0) { runs.push([s, i - 1]); s = -1; } }
+      const [a, b] = runs[ri(rand, runs.length)];
+      for (let i = a; i <= b; i++) line[i] = 1;
+      if (a > 0) line[a - 1] = 0;
+      if (b < n - 1) line[b + 1] = 0;
+    }
+    const all = arrangements(clue, line, 4000);
+    if (!all) continue;
+    assert.ok(all.length > 0, `consistent line has no arrangement?! ${clue} ${show(line)}`);
+    const st = C.clueStatus(clue, line);
+    assert.strictEqual(st.error, false);
+    st.done.forEach((d, j) => {
+      if (!d) return;
+      marked++;
+      const s0 = all[0][j];
+      for (const arr of all) assert.strictEqual(arr[j], s0, `UNSOUND done[${j}]: clue ${clue} line ${show(line)}`);
+      for (let t = s0; t < s0 + clue[j]; t++) assert.strictEqual(line[t], 1, `done[${j}] on a block that is not filled in yet: ${clue} ${show(line)}`);
+      const a = s0, b = s0 + clue[j] - 1;
+      if (a > 0 && b < n - 1 && line.slice(0, a).includes(-1) && line.slice(b + 1).includes(-1)) mid++;
+    });
+  }
+  assert.ok(marked > 5000 && mid > 500, `the fuzz marked too few numbers (${marked}, ${mid} in mid-line)`);
+  console.log(`      ${marked} done numbers checked (${mid} closed in mid-line, away from decided ends)`);
+});
+
+test('blockCaps: edges, ambiguous runs and the touched filter', () => {
+  const L = s => Array.from(s, ch => (ch === '#' ? 1 : ch === 'x' ? 0 : -1));
+  const B = (clue, s, touched) => C.blockCaps(clue, L(s), touched);
+  // no clue, no caps (even with fills: that line is an error, not a block)
+  assert.deepStrictEqual(B([], '....'), []);
+  assert.deepStrictEqual(B([], '.#..'), []);
+  // the biggest block, anywhere in the line: both open ends
+  assert.deepStrictEqual(B([3, 5], '..#####...'), [1, 7]);
+  assert.deepStrictEqual(B([1, 7], '...#######'), [2], 'the run at the end of the line: only its open end');
+  assert.deepStrictEqual(B([7, 1], '#######...'), [7], 'the run at the start of the line');
+  assert.deepStrictEqual(B([4], '####'), [], 'a run that fills the line has no neighbours');
+  assert.deepStrictEqual(B([3], 'x###.'), [4], 'an end already crossed stays as it is');
+  assert.deepStrictEqual(B([3], 'x###x'), [], 'both ends already crossed');
+  assert.deepStrictEqual(B([1, 1, 1], '.#.....'), [0, 2], 'clues of 1s: every single fill is a whole block');
+  assert.deepStrictEqual(B([1], '#'), []);
+  assert.deepStrictEqual(B([1], '.'), []);
+  // ambiguous or wrong runs are left alone
+  assert.deepStrictEqual(B([3, 5], '...###....'), [], 'a run of 3 may still be the start of the 5');
+  assert.deepStrictEqual(B([2, 4], '.#.......'), []);
+  assert.deepStrictEqual(B([2], '.###.'), [], 'a run longer than any block is an error, not a block');
+  // two biggest blocks share the cell between them: listed once, in order
+  assert.deepStrictEqual(B([2, 2], '.##.##.'), [0, 3, 6]);
+  assert.deepStrictEqual(B([2, 1, 2], '##.....##'), [2, 6]);
+  // touched: only runs that contain a touched index
+  assert.deepStrictEqual(B([2, 2], '.##.##.', [1]), [0, 3]);
+  assert.deepStrictEqual(B([2, 2], '.##.##.', [5]), [3, 6]);
+  assert.deepStrictEqual(B([2, 2], '.##.##.', [2, 4]), [0, 3, 6]);
+  assert.deepStrictEqual(B([2, 2], '.##.##.', [0, 3, 6]), [], 'touching only the neighbours does not count');
+  assert.deepStrictEqual(B([3, 5], '..#####...', []), [], 'an empty touched list means no run counts');
+  assert.deepStrictEqual(B([3, 5], '..#####...', [6]), [1, 7]);
+  // the input is not changed
+  const line = L('..#####...'), copy = line.slice();
+  C.blockCaps([3, 5], line, [4]);
+  assert.deepStrictEqual(line, copy);
+});
+
+test('blockCaps soundness fuzz: on consistent lines every cap is empty in every arrangement (dpSolveLine)', () => {
+  const rand = rng(77);
+  let caps = 0, lines = 0, filtered = 0;
+  for (let it = 0; it < 40000; it++) {
+    const { n, sol, clue, line } = randomLine(rand);
+    if (!clue.length) { assert.deepStrictEqual(C.blockCaps(clue, line), []); continue; }
+    // half the time, reveal one of the biggest blocks exactly, with unknown neighbours (what a finished drag gives)
+    if (it % 2) {
+      const max = Math.max(...clue), blocks = [];
+      for (let i = 0, s = -1; i <= n; i++) {
+        if (i < n && sol[i] === 1) { if (s < 0) s = i; } else if (s >= 0) { if (i - s === max) blocks.push(s); s = -1; }
+      }
+      const s = blocks[ri(rand, blocks.length)];
+      for (let i = s; i < s + max; i++) line[i] = 1;
+      if (s > 0) line[s - 1] = -1;
+      if (s + max < n) line[s + max] = -1;
+    }
+    const dp = C.dpSolveLine(clue, line);
+    assert.ok(dp, `reference says inconsistent?! ${clue} ${show(line)}`);
+    const all = C.blockCaps(clue, line);
+    lines++;
+    for (let k = 0; k < all.length; k++) {
+      const i = all[k];
+      caps++;
+      assert.strictEqual(line[i], -1, `cap on a known cell ${i}: ${clue} ${show(line)}`);
+      assert.strictEqual(dp[i], 0, `UNSOUND cap ${i}: clue ${clue} line ${show(line)}, truth ${show(dp)}`);
+      if (k) assert.ok(all[k - 1] < i, `caps not in order / repeated: ${all}`);
+    }
+    // touched: a subset of the unfiltered caps, each next to a run that contains a touched index
+    const touched = [];
+    for (let i = 0; i < n; i++) if (rand() < 0.15) touched.push(i);
+    const some = C.blockCaps(clue, line, touched), max = Math.max(...clue);
+    const runAt = j => { let a = j, b = j; while (a > 0 && line[a - 1] === 1) a--; while (b < n - 1 && line[b + 1] === 1) b++; return [a, b]; };
+    for (const i of all) {
+      // the cap belongs to a touched run exactly when one of its biggest-block neighbours contains a touched index
+      const want = [i - 1, i + 1].filter(j => j >= 0 && j < n && line[j] === 1).map(runAt)
+        .some(([a, b]) => b - a + 1 === max && touched.some(t => t >= a && t <= b));
+      assert.strictEqual(some.includes(i), want, `touched filter wrong for cap ${i}: ${clue} ${show(line)} touched ${touched} → ${some}`);
+    }
+    for (const i of some) assert.ok(all.includes(i), `touched result ${i} not among all caps ${all}`);
+    filtered += all.length - some.length;
+  }
+  assert.ok(caps > 5000 && filtered > 500, `the fuzz exercised too few caps (${caps}, ${filtered} filtered)`);
+  console.log(`      ${caps} caps checked on ${lines} lines (${filtered} left out by the touched filter)`);
+});
+
 test('parseClues: separators, commas, blank lines, zero lines', () => {
   assert.deepStrictEqual(C.parseClues('1 2\n3'), [[1, 2], [3]]);
   assert.deepStrictEqual(C.parseClues('1 2/3/0/4'), [[1, 2], [3], [], [4]]);

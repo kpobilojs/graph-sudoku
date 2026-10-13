@@ -948,7 +948,41 @@
       if (i - a !== clue[j]) break;
       done[j] = true; j--; i = a;
     }
+    // closed runs anywhere (e.g. a block the game's auto-cross capped in mid-line): a filled run with a cross or
+    // the edge on both sides is one whole block. If only one clue number can be that block (it has the run's
+    // length and its exact start range, leftmost to rightmost arrangement, contains the run's start), it is done.
+    if (!error && clue.length) {
+      let L = null, R = null;
+      for (const [a, b] of filledRuns) {
+        if ((a > 0 && line[a - 1] !== 0) || (b < n - 1 && line[b + 1] !== 0)) continue;
+        if (!L) { L = leftmost(clue, line); R = rightmost(clue, line); if (!L || !R) break; }
+        let only = -1;
+        for (let k = 0; k < clue.length; k++) {
+          if (clue[k] !== b - a + 1 || L[k] > a || R[k] < a) continue;
+          if (only >= 0) { only = -1; break; }
+          only = k;
+        }
+        if (only >= 0) done[only] = true;
+      }
+    }
     return { done, error };
+  }
+
+  // Cells that close finished blocks (the game's auto-cross). A filled run as long as the clue's biggest number
+  // is certainly one whole block: no block is longer, so it can't grow, and both of its neighbours are empty.
+  // Returns, in order and without repeats, the unknown (-1) cells right before and after every such run. With
+  // `touched` (an array of indices), only runs that contain at least one of them count. Shorter runs are left
+  // alone on purpose: with clue "3 5" a run of 3 may still be the start of the 5. line uses -1/0/1.
+  function blockCaps(clue, line, touched) {
+    if (!clue || !clue.length) return [];
+    const max = Math.max(...clue), n = line.length, out = [];
+    for (const [a, b] of runsOf(line, 1)) {
+      if (b - a + 1 !== max) continue;
+      if (touched && !touched.some(t => t >= a && t <= b)) continue;
+      if (a > 0 && line[a - 1] === -1 && out[out.length - 1] !== a - 1) out.push(a - 1);
+      if (b < n - 1 && line[b + 1] === -1) out.push(b + 1);
+    }
+    return out;
   }
 
   function checkWin(rows, cols, grid) {
@@ -967,7 +1001,7 @@
 
   const api = {
     cluesOf, puzzleClues, clueText, leftmost, rightmost, blockRanges, pushLeft, pushRight, pushRanges,
-    lineDeductions, explain, nextStep, applyStep, solveHuman, difficulty, dpSolveLine, clueStatus, checkWin,
+    lineDeductions, explain, nextStep, applyStep, solveHuman, difficulty, dpSolveLine, clueStatus, blockCaps, checkWin,
     parseClues, TECHS, TECH_BY_ID,
   };
   root.EdokuCore = api;

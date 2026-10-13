@@ -448,6 +448,180 @@ async function solverCheck(page, tag, full) { // starts and ends on the gallery
   await settle(page, 80);
 }
 
+// ---------- the run counter (labels on hover / during strokes / at the keyboard cursor) and finished-block caps ----------
+const put = (str, W, list) => { const a = str.split(''); for (const [r, c, ch] of list) a[r * W + c] = ch; return a.join(''); };
+const span = (r0, c0, r1, c1, ch) => { const out = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) out.push([r, c, ch]); return out; };
+async function setSetting(page, key, on) {
+  await page.evaluate(([k, on]) => { const i = document.querySelector(`[data-set="${k}"]`); i.checked = on; i.dispatchEvent(new Event('change')); }, [key, on]);
+}
+async function labels(page) { return page.evaluate(() => window.EdokuDebug.counterLabels()); }
+const lkey = ls => ls.map(l => `${l.axis}:${l.r},${l.c}=${l.n}`).sort().join(' ');
+async function hoverCell(page, r, c) {
+  const a = await center(page, r, c);
+  await settle(page); // a reveal-scroll (if any) lands before the pointer arrives
+  await page.mouse.move(a.x, a.y);
+  await settle(page);
+}
+// how many pixels of a THEME colour the board canvas shows in the middle of a cell (where a label's digits go)
+async function inkIn(page, r, c, token) {
+  return page.evaluate(([r, c, token]) => {
+    const cv = document.querySelector('#vp [data-board="cells"]'), b = cv.getBoundingClientRect(), k = cv.width / b.width;
+    const p = window.EdokuDebug.cellCenter(r, c), h = Math.max(3, Math.round(window.EdokuDebug.getState().cs * k * 0.3));
+    const d = cv.getContext('2d').getImageData(Math.round((p.x - b.left) * k) - h, Math.round((p.y - b.top) * k) - h, 2 * h, 2 * h).data;
+    const t = document.createElement('canvas').getContext('2d');
+    t.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+    const col = [1, 3, 5].map(i => parseInt(t.fillStyle.slice(i, i + 2), 16));
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - col[0]) + Math.abs(d[i + 1] - col[1]) + Math.abs(d[i + 2] - col[2]) < 30) n++;
+    return n;
+  }, [r, c, token]);
+}
+// a straight drag from cell to cell: the mouse (desktop) or one finger (phone)
+async function dragLine(page, cdp, r0, c0, r1, c1) {
+  if (!cdp) return mouseStroke(page, r0, c0, r1, c1);
+  const a = await center(page, r0, c0), b = await center(page, r1, c1);
+  await touch(cdp, 'touchStart', [a]);
+  for (let k = 1; k <= 4; k++) await touch(cdp, 'touchMove', [{ x: a.x + (b.x - a.x) * k / 4, y: a.y + (b.y - a.y) * k / 4 }]);
+  await touch(cdp, 'touchEnd', []);
+}
+async function counterAndCaps(page, ctx, v, tag) {
+  const p = BY['t-boat'], W = p.w, blank = '.'.repeat(W * p.h), phone = v.name === 'phone';
+  const cdp = phone ? await ctx.newCDPSession(page) : null;
+  await openCard(page, p.id);
+  await setSetting(page, 'autocross', false);
+  // a known board: row 5 cols 1–6, column 4 rows 2–7 and column 1 rows 5–8 filled; a cross at (0,6)
+  const board = put(blank, W, [...span(5, 1, 5, 6, '#'), ...span(2, 4, 7, 4, '#'), ...span(5, 1, 8, 1, '#'), [0, 6, 'x']]);
+  await page.evaluate(s => window.EdokuDebug.setCells(s), board);
+  await settle(page, 50);
+  const expect = async (want, msg) => { const got = await labels(page); check(lkey(got) === lkey(want), `${tag}: ${msg} (${lkey(got) || 'none'})`); };
+  // (A) hover: both runs through the cell, each labelled in its first cell (top / leftmost)
+  await hoverCell(page, 5, 4);
+  await expect([{ r: 2, c: 4, n: 6, axis: 'v' }, { r: 5, c: 1, n: 6, axis: 'h' }], 'hovering a filled cell labels its column run (6, top cell) and row run (6, leftmost cell)');
+  const onFill = await inkIn(page, 2, 4, '--count-on-fill'), onFill2 = await inkIn(page, 5, 1, '--count-on-fill'), bare = await inkIn(page, 6, 4, '--count-on-fill');
+  check(onFill > 3 && onFill2 > 3 && bare === 0, `${tag}: the dark-run numbers are drawn in --count-on-fill on their cells (${onFill}, ${onFill2} px; ${bare} on an unlabelled fill)`);
+  await shot(page, `${tag}-counter-dark`);
+  await hoverCell(page, 3, 2);
+  await expect([{ r: 0, c: 2, n: 5, axis: 'v' }, { r: 3, c: 0, n: 4, axis: 'h' }], 'an empty cell labels its light runs');
+  const onLight = await inkIn(page, 0, 2, '--count-ink'), bareL = await inkIn(page, 9, 9, '--count-ink');
+  check(onLight > 3 && bareL === 0, `${tag}: the light-run numbers are drawn in --count-ink (${onLight} px; ${bareL} on an unlabelled cell)`);
+  await hoverCell(page, 5, 1);
+  await expect([{ r: 8, c: 1, n: 4, axis: 'v' }, { r: 5, c: 6, n: 6, axis: 'h' }], 'on the first cell of both runs, each number goes to its run\'s other end (never under the pointer)');
+  await hoverCell(page, 2, 4);
+  await expect([{ r: 7, c: 4, n: 6, axis: 'v' }], 'a run of one cell gets no label');
+  await hoverCell(page, 1, 7);
+  await expect([], 'an empty row and an empty column get no number (the run is the whole line)');
+  await hoverCell(page, 3, 6);
+  await expect([{ r: 0, c: 6, n: 5, axis: 'v' }, { r: 3, c: 5, n: 5, axis: 'h' }], 'a light column run is labelled on its top cell even when that cell holds a cross');
+  const tips = await inkIn(page, 0, 6, '--count-ink');
+  check(tips > 3, `${tag}: the number on a crossed cell is drawn (${tips} px)`);
+  await shot(page, `${tag}-counter-light`);
+  // a sheet clears the labels; so does switching the setting off
+  await page.evaluate(() => document.querySelector('#screen-game [data-act="help"]').click());
+  await settle(page);
+  await expect([], 'opening a sheet clears the labels');
+  await page.keyboard.press('Escape');
+  await setSetting(page, 'counter', false);
+  await hoverCell(page, 5, 4);
+  await expect([], 'with "Cell counter" off there are no labels');
+  await setSetting(page, 'counter', true);
+  await hoverCell(page, 5, 4);
+  if (!phone) {
+    // a drag: both runs until the stroke locks to an axis, then only the run along it; back to both on release
+    const a = await center(page, 4, 5), b = await center(page, 4, 6);
+    await page.mouse.move(a.x, a.y); await page.mouse.down();
+    await expect([{ r: 5, c: 5, n: 2, axis: 'v' }, { r: 4, c: 4, n: 2, axis: 'h' }], 'mouse down: both runs of the painted cell');
+    await page.mouse.move(b.x, b.y, { steps: 2 });
+    await expect([{ r: 4, c: 4, n: 3, axis: 'h' }], 'dragging along the row: only the row run, through the current cell');
+    await shot(page, `${tag}-counter-drag`);
+    await page.mouse.up();
+    await expect([{ r: 5, c: 6, n: 2, axis: 'v' }, { r: 4, c: 4, n: 3, axis: 'h' }], 'after the drag the hovered cell shows both runs again');
+    await page.keyboard.press('Control+z');
+    await expect([{ r: 0, c: 6, n: 5, axis: 'v' }, { r: 4, c: 5, n: 5, axis: 'h' }], 'Undo under the pointer: the labels follow the board');
+    // pointer off the board: no labels
+    const t = await page.locator('#g-title').boundingBox();
+    await page.mouse.move(t.x + 5, t.y + 5);
+    await settle(page);
+    await expect([], 'moving the pointer off the board clears the labels');
+    // the keyboard cursor gets the labels while the board has focus
+    await page.locator('#vp').focus();
+    await page.keyboard.press('ArrowRight'); // shows the cursor (at the last stroke cell, 4,6)
+    for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowUp');
+    await expect([{ r: 4, c: 6, n: 5, axis: 'v' }], 'the keyboard cursor on the top of a run: its number goes to the run\'s other end; the empty row gets none');
+    for (let k = 0; k < 3; k++) await page.keyboard.press('ArrowDown');
+    await expect([{ r: 0, c: 6, n: 5, axis: 'v' }, { r: 3, c: 5, n: 5, axis: 'h' }], 'the keyboard cursor labels both its runs');
+    await page.evaluate(() => document.activeElement.blur());
+    await expect([], 'the cursor\'s labels go when the board loses focus');
+  } else {
+    // touch: nothing while the finger only rests; the run along the stroke while it paints; nothing after the lift
+    const a = await center(page, 4, 5), b = await center(page, 4, 6);
+    await touch(cdp, 'touchStart', [a]);
+    await expect([], 'touch: a resting finger shows no labels');
+    for (let k = 1; k <= 3; k++) await touch(cdp, 'touchMove', [{ x: a.x + (b.x - a.x) * k / 3, y: a.y }]);
+    await expect([{ r: 4, c: 4, n: 3, axis: 'h' }], 'touch: painting along the row shows only the row run');
+    await shot(page, `${tag}-counter-drag`);
+    await touch(cdp, 'touchEnd', []);
+    await expect([], 'touch: the labels go when the finger lifts');
+    await page.locator('[data-act="undo"]:visible').first().click();
+    // painting up a column: the finger sits on the run's top cell, so the number goes to the far (bottom) end
+    const u = await center(page, 6, 7), w = await center(page, 3, 7);
+    await touch(cdp, 'touchStart', [u]);
+    for (let k = 1; k <= 3; k++) await touch(cdp, 'touchMove', [{ x: u.x, y: u.y + (w.y - u.y) * k / 3 }]);
+    await settle(page);
+    await expect([{ r: 6, c: 7, n: 4, axis: 'v' }], 'touch: painting up a column puts the number at the run\'s far end, not under the finger');
+    await touch(cdp, 'touchEnd', []);
+    await page.locator('[data-act="undo"]:visible').first().click();
+  }
+  // (B) finished blocks get crosses at their open ends (auto-cross on)
+  await setSetting(page, 'autocross', true);
+  await page.evaluate(s => window.EdokuDebug.setCells(s), blank);
+  let s = await state(page);
+  const u0 = s.undo;
+  await dragLine(page, cdp, 5, 4, 5, 8); // row 5 is "3 5": the 5
+  s = await state(page);
+  let want = put(blank, W, [...span(5, 4, 5, 8, '#'), [5, 3, 'x'], [5, 9, 'x']]);
+  check(s.cells === want && s.undo === u0 + 1, `${tag}: a run as long as the row's biggest number (5 of "3 5") gets crosses at both ends, nothing else (row 5: ${s.cells.slice(50, 60)})`);
+  const st = await page.evaluate(() => window.EdokuDebug.clueStatus('row', 5));
+  check(st && st.done.join() === 'false,true' && !st.error, `${tag}: the capped block's number fades in the row clue (${st && st.done})`);
+  await page.locator('[data-act="undo"]:visible').first().click();
+  s = await state(page);
+  check(s.cells === blank && s.undo === u0, `${tag}: one Undo takes back the run and its end crosses`);
+  await dragLine(page, cdp, 1, 5, 5, 5); // column 5 is "5 2": the 5, downwards
+  s = await state(page);
+  want = put(blank, W, [...span(1, 5, 5, 5, '#'), [0, 5, 'x'], [6, 5, 'x']]);
+  const cst = await page.evaluate(() => window.EdokuDebug.clueStatus('col', 5));
+  check(s.cells === want && cst && cst.done.join() === 'true,false', `${tag}: a column run of 5 in "5 2" is closed above and below, and its 5 fades`);
+  await page.locator('[data-act="undo"]:visible').first().click();
+  await dragLine(page, cdp, 3, 6, 5, 6); // column 6 is "3 2": its 3 in mid-column, with nothing decided around it
+  s = await state(page);
+  want = put(blank, W, [...span(3, 6, 5, 6, '#'), [2, 6, 'x'], [6, 6, 'x']]);
+  const mst = await page.evaluate(() => window.EdokuDebug.clueStatus('col', 6));
+  check(s.cells === want && mst && mst.done.join() === 'true,false', `${tag}: a 3 capped in mid-column ("3 2") is closed above and below, and its 3 fades (${mst && mst.done})`);
+  await page.locator('[data-act="undo"]:visible').first().click();
+  // a mis-tap corrected by tapping it again: its crosses go with it (row 9 is "1 1 1 1 1": a lone fill is a block)
+  await dragLine(page, cdp, 9, 4, 9, 4);
+  s = await state(page);
+  const tapped = s.cells.slice(90, 100), u1 = s.undo;
+  await dragLine(page, cdp, 9, 4, 9, 4);
+  s = await state(page);
+  check(tapped === '...x#x....' && s.cells === blank && s.undo === u1 + 1, `${tag}: tapping a lone fill again takes back the crosses Auto-cross put around it (${tapped} → ${s.cells.slice(90, 100)})`);
+  await dragLine(page, cdp, 5, 0, 5, 2); // the 3 of "3 5": it could still be the start of the 5 → no row caps
+  s = await state(page);
+  want = put(blank, W, [...span(5, 0, 5, 2, '#'), [4, 0, 'x'], [6, 0, 'x']]); // column 0 is "1 1 1": that single cell is a whole block
+  check(s.cells === want && s.cells[5 * W + 3] === '.', `${tag}: a run shorter than the biggest number (3 of "3 5") gets no crosses; column "1 1 1" closes its block (${s.cells.slice(40, 70)})`);
+  await page.locator('[data-act="undo"]:visible').first().click();
+  await setSetting(page, 'autocross', false);
+  await dragLine(page, cdp, 5, 4, 5, 8);
+  s = await state(page);
+  check(s.cells === put(blank, W, span(5, 4, 5, 8, '#')), `${tag}: with Auto-cross off a finished block gets no crosses`);
+  // leave the puzzle as found: empty, settings on
+  await setSetting(page, 'autocross', true);
+  await page.evaluate(s => window.EdokuDebug.setCells(s), blank);
+  await page.mouse.move(1, 1);
+  await page.locator('#screen-game .topbar [data-act="gallery"]').click();
+  await settle(page, 150);
+  if (cdp) await cdp.detach();
+}
+
 // ---------- runs ----------
 const VIEWS = [
   { name: 'desktop', viewport: { width: 1366, height: 900 } },
@@ -472,6 +646,7 @@ async function run(browser, v, scheme) {
   check(await noHScroll(page), `${tag}: gallery has no horizontal/page scroll`);
   await galleryPacks(page, tag);
   await shot(page, `${tag}-gallery`);
+  await counterAndCaps(page, ctx, v, tag);
 
   const ten = v.name === 'itch' ? 't-boat' : 't-cup';
   await openCard(page, ten);
@@ -594,8 +769,13 @@ async function run(browser, v, scheme) {
     await shot(page, `${tag}-settings-sheet`);
     await page.keyboard.press('Escape');
   }
+  const s30 = await state(page); // a short run under the pointer, so it has a number to clear
+  await page.evaluate(s => window.EdokuDebug.setCells(s), put(s30.cells, s30.w, span(12, 10, 12, 14, '#')));
+  await hoverCell(page, 12, 12);
+  const before = await labels(page);
   const solved = await page.evaluate(() => window.EdokuDebug.solveCurrent());
   check(solved, `${tag}: EdokuDebug.solveCurrent() wins the 30×25`);
+  check(before.length > 0 && (await labels(page)).length === 0, `${tag}: the win clears the run counter's labels (${before.length} before)`);
   await sleep(250);
   await shot(page, `${tag}-win-30x25-sweep`);
   await sleep(1400);
