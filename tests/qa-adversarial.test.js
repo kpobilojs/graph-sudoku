@@ -5,6 +5,9 @@
 // Every check states the expected behaviour from SPEC.md; a FAIL line is a finding. Screenshots and the
 // frame-time numbers go to test-output/qa-*. Exit code 1 when any check fails.
 'use strict';
+// where a console message comes from (" @ url"): a failed font request's text alone may not name it
+const srcOf = m => { try { const l = m.location(); return l && l.url ? ' @ ' + l.url : ''; } catch (e) { return ''; } };
+
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -83,7 +86,7 @@ async function newPage(vp, opts) {
   const ctx = await browser.newContext(Object.assign({ colorScheme: opts.scheme || 'light', reducedMotion: opts.reduced ? 'reduce' : 'no-preference' }, VIEWPORTS[vp] || VIEWPORTS.desktop));
   const page = await ctx.newPage();
   page.errors = [];
-  page.on('console', m => { if (m.type() === 'error') page.errors.push('console: ' + m.text()); });
+  page.on('console', m => { if (m.type() === 'error') page.errors.push('console: ' + m.text() + srcOf(m)); });
   page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
   if (opts.init) for (const f of [].concat(opts.init)) await page.addInitScript(f.fn || f, f.arg);
   if (!opts.noPack) await page.addInitScript(inject, TEST_PACK);
@@ -467,7 +470,8 @@ async function sectionUndo() {
   await page.locator('#tools [data-act="reset"]').click();
   await page.locator('#tools .confirm .btn.danger').click();
   s = await state(page);
-  check(s.cells === blank(p) && s.undo === u1 + 1, 'Reset clears the board as one undo step');
+  // (behaviour change with the persistent history: Reset also drops the strokes before it, so it is the only step left)
+  check(s.cells === blank(p) && u1 > 1 && s.undo === 1 && s.redo === 0, `Reset clears the board as one undo step and drops the history before it (undo ${u1} → ${s.undo})`);
   await page.keyboard.press('Control+z');
   s = await state(page);
   check(s.cells[0] === '#' && s.cells[W + 1] === 'x', 'Undo after Reset brings the board back');
@@ -1219,7 +1223,7 @@ async function sectionPersist() {
   await page.locator('#wincard [data-act="restart"]').click().catch(() => {});
   await page.locator('#wincard [data-act="gallery"]').click();
   await page.locator('[data-act="settings"]').first().click();
-  await page.locator('#sheet-settings label', { hasText: 'Sound' }).click();
+  await page.locator('#sheet-settings label:has([data-set="sound"])').click(); // ("Ambient sound" also says "sound")
   await page.keyboard.press('Escape');
   await page.reload(); await page.waitForFunction(() => window.EdokuDebug);
   const st = await page.evaluate(() => {
@@ -1266,7 +1270,7 @@ async function sectionEmbed() {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const page = await ctx.newPage();
       page.errors = [];
-      page.on('console', m => { if (m.type() === 'error') page.errors.push('console: ' + m.text()); });
+      page.on('console', m => { if (m.type() === 'error') page.errors.push('console: ' + m.text() + srcOf(m)); });
       page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
       page.on('response', r => { if (r.status() >= 400) page.errors.push('http ' + r.status() + ' ' + r.url()); });
       await page.addInitScript(inject, TEST_PACK); // runs in the iframe too

@@ -685,6 +685,40 @@ test('difficulty calibration: 5x5 is 1, unsolved is null, range 1..5', () => {
   }
 });
 
+// The Techniques lessons in src/game.html: one example row per technique (LESSON_EXAMPLES, plain JSON). A lesson shows
+// EdokuCore's own deduction and words for its row, so each example must make that technique the step a hint would pick.
+test('lesson examples: each technique\'s row yields exactly that technique as the hint step, with clean words', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'src', 'game.html'), 'utf8');
+  const m = html.match(/const LESSON_EXAMPLES = (\{[\s\S]*?\n {2}\});/);
+  assert.ok(m, 'LESSON_EXAMPLES block not found in src/game.html');
+  const EX = JSON.parse(m[1]);
+  const order = Object.fromEntries(C.TECHS.map((t, i) => [t.id, i]));
+  assert.deepStrictEqual(Object.keys(EX).sort(), C.TECHS.map(t => t.id).sort(), 'one example per technique, no extras');
+  // the classic first lesson: Overlap is a block of 6 in a row of 8
+  assert.deepStrictEqual([EX.overlap.clue, EX.overlap.line.length], [[6], 8]);
+  for (const t of C.TECHS) {
+    const ex = EX[t.id], where = `${t.id} (clue ${C.clueText(ex.clue)}, ${ex.line})`;
+    assert.ok(/^[.#x]{8,12}$/.test(ex.line), 'a row of 8 to 12 cells: ' + where);
+    const line = Array.from(ex.line, ch => (ch === '#' ? 1 : ch === 'x' ? 0 : -1));
+    const dp = C.dpSolveLine(ex.clue, line);
+    assert.ok(dp, 'the example contradicts its clue: ' + where);
+    const res = C.lineDeductions(ex.clue, line);
+    assert.ok(!res.error && res.list.length, 'no deduction: ' + where);
+    assert.ok(res.list.some(d => d.tech === t.id), `${t.id} is not among the results (${res.list.map(d => d.tech)}): ${where}`);
+    // the step a hint shows for this row (pickStep: easiest technique first, then more cells)
+    const pick = res.list.slice().sort((a, b) => order[a.tech] - order[b.tech] || b.cells.length - a.cells.length)[0];
+    assert.strictEqual(pick.tech, t.id, `a hint would show ${pick.tech}, not ${t.id}: ${where}`);
+    const mine = res.list.filter(d => d.tech === t.id).sort((a, b) => b.cells.length - a.cells.length)[0];
+    assert.strictEqual(mine, pick, 'the lesson\'s deduction is the hint\'s: ' + where);
+    for (const { i, v } of mine.cells) assert.strictEqual(dp[i], v, `unsound cell ${i + 1}: ${where}`);
+    const step = { kind: 'row', index: 0, clue: ex.clue, tech: t.id, info: mine.info, cells: mine.cells };
+    step.text = C.explain(step);
+    const bad = textProblems(step, line.length);
+    assert.deepStrictEqual(bad, [], where);
+    assert.ok(!/undefined|NaN/.test(step.text), 'undefined/NaN in ' + step.text);
+  }
+});
+
 test('performance: paw solve and nextStep with a cache', () => {
   const rows = C.parseClues(PAW_ROWS), cols = C.parseClues(PAW_COLS);
   const times = [];

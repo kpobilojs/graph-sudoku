@@ -13,15 +13,16 @@ Outputs:
 src/game.html must contain the exact markers  /*@@CORE@@*/  and  /*@@PUZZLES@@*/  (each once, each inside
 its own <script>). CORE is replaced by src/core.js (window.EdokuCore). PUZZLES is replaced by:
   window.EDOKU_DATA = {"categories":[{"id","title","subtitle","free":true,"puzzles":[...]}]};
-Each puzzle: {"id","title","w","h","palette":{key:"#rrggbb"},"art":[rows],"difficulty":1-5,"steps":N}
-('.' = empty). difficulty/steps come from the human solver (tools/human.js).
+Each puzzle: {"id","title","w","h","palette":{key:"#rrggbb"},"art":[rows],"difficulty":1-5,"steps":N,"stars":S}
+('.' = empty). difficulty/steps come from the human solver (tools/human.js). stars is the puzzle's reward for its
+first solve: round(steps / 3) + 5 (the game adds a +25% no-hints bonus, rounded up, on top).
 
 Category order and membership come from puzzles/order.json:
   {"categories":[{"id":"first","title":"Dawn","subtitle":"...","puzzles":["id1","id2"]}]}
 Puzzles missing from order.json are appended to a final "More" category.
 Usage: python3 tools/build.py [--allow-rejected]
 """
-import json, os, sys, glob, subprocess, re, hashlib, zipfile, urllib.request, urllib.parse
+import json, os, sys, glob, subprocess, re, hashlib, math, zipfile, urllib.request, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MARK = "/*@@PUZZLES@@*/"
@@ -50,7 +51,8 @@ def main():
     def entry(p):
         h = hum.get(p["id"], {})
         return {"id": p["id"], "title": p["title"], "w": len(p["art"][0]), "h": len(p["art"]),
-                "palette": p["palette"], "art": p["art"], "difficulty": h.get("difficulty"), "steps": h.get("steps")}
+                "palette": p["palette"], "art": p["art"], "difficulty": h.get("difficulty"), "steps": h.get("steps"),
+                "stars": stars_for(h.get("steps"))}
     order_path = os.path.join(ROOT, "puzzles", "order.json")
     order = json.load(open(order_path, encoding="utf-8")) if os.path.exists(order_path) else {"categories": []}
     used, cats = set(), []
@@ -89,6 +91,14 @@ def main():
     print(f"built {dst} and {frag}: {n} puzzles in {len(cats)} categories, {len(out)//1024} KB")
     if "--itch" in sys.argv:
         build_itch(out)
+
+
+def stars_for(steps):
+    """The reward for a puzzle's first solve: round(steps / 3) + 5, steps = the human solver's step count.
+    Rounds half up like the game's Math.round (steps / 3 never ends in .5, but stay explicit)."""
+    if not isinstance(steps, int) or steps < 0:
+        return None
+    return math.floor(steps / 3 + 0.5) + 5
 
 
 FONTS_RE = re.compile(r"<!--@@FONTS-BEGIN-->.*?<!--@@FONTS-END-->", re.S)

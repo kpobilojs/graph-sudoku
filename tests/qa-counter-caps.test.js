@@ -9,6 +9,9 @@
 // independent model of a stroke + Auto-cross, and for soundness against EdokuCore.dpSolveLine.
 // A FAIL line is a finding. Exit code 1 when any check fails.
 'use strict';
+// where a console message comes from (" @ url"): a failed font request's text alone may not name it
+const srcOf = m => { try { const l = m.location(); return l && l.url ? ' @ ' + l.url : ''; } catch (e) { return ''; } };
+
 const fs = require('fs');
 const path = require('path');
 const { launch } = require('./browser');
@@ -64,7 +67,7 @@ async function newPage(vp, scheme) {
   const ctx = await browser.newContext(Object.assign({ colorScheme: scheme || 'light' }, VIEWPORTS[vp]));
   const page = await ctx.newPage();
   page.errors = [];
-  page.on('console', m => { if (m.type() === 'error') page.errors.push('console: ' + m.text()); });
+  page.on('console', m => { if (m.type() === 'error') page.errors.push('console: ' + m.text() + srcOf(m)); });
   page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
   await page.addInitScript(shadowInit);
   await page.goto(URL);
@@ -393,6 +396,9 @@ async function sectionCaps() {
       await openP(page, id);
       await setSetting(page, 'autocross', false); // the start board holds no auto-crosses
       const sol = await page.evaluate(() => window.EdokuDebug.solution()), R = rng(id.length * 1000 + seedK * 77);
+      // Auto-cross's bookkeeping now survives re-opening the puzzle (it is saved with the undo history), so the
+      // previous round's auto-crosses would still count as such; an empty board first makes every cell the player's
+      await setCells(page, '.'.repeat(sol.length));
       await setCells(page, Array.from(sol, ch => (ch === '#' ? (R() < dens ? '#' : R() < 0.15 ? 'x' : '.') : (R() < dens * 0.6 ? 'x' : R() < 0.05 ? '#' : '.'))).join(''));
       await setSetting(page, 'autocross', true);
       let cur = (await state(page)).cells, tool = 'fill';
