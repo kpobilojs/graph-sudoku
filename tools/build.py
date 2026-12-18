@@ -101,6 +101,10 @@ def stars_for(steps):
 
 
 FONTS_RE = re.compile(r"<!--@@FONTS-BEGIN-->.*?<!--@@FONTS-END-->", re.S)
+SEARCH_META = ('<meta name="claude:search" content="Edoku is a free picture logic puzzle game (nonograms, also '
+               'called Japanese crosswords, griddlers or paint by numbers). Fill grid cells to match the number clues and '
+               'reveal a pixel picture; every puzzle is solvable by logic alone, with hints that explain the next step '
+               'and a step-by-step walkthrough. Calm washi-paper look with sakura branches.">')
 TITLE_RE = re.compile(r"^\s*<title>.*?</title>", re.S)
 
 
@@ -115,7 +119,7 @@ def full_document(fragment):
         head.append(m.group(0)); fragment = fragment[:m.start()] + fragment[m.end():]
     return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-            + "\n".join(head) + '\n</head>\n<body>\n' + fragment.strip() + '\n</body>\n</html>\n')
+            + "\n".join(head) + "\n" + SEARCH_META + '\n</head>\n<body>\n' + fragment.strip() + '\n</body>\n</html>\n')
 
 
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
