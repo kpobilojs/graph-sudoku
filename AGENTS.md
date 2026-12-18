@@ -1,8 +1,7 @@
 # Edoku: notes for coding agents (Codex, Claude, …)
 
 Edoku (絵読, "reading a picture") is a browser nonogram game: picture logic puzzles. It will be released
-first on itch.io as an HTML5 game, free with optional donations. `SPEC.md` is the full product spec; read it
-before larger changes.
+first on itch.io as an HTML5 game. `SPEC.md` is the full product spec; read it before larger changes.
 
 ## Rules that must not break
 
@@ -25,6 +24,7 @@ before larger changes.
 5. **`src/game.html` is a fragment**: no doctype/html/head/body; the build wraps it. Keep the markers
    `/*@@CORE@@*/` and `/*@@PUZZLES@@*/` (each exactly once) and the FONTS block. No
    `alert/confirm/prompt`. Never edit `docs/index.html` by hand: it is build output.
+6. **The game is free: every level ships to everyone.**
 
 ## Redesigning the look (the current look is a placeholder)
 
@@ -38,8 +38,10 @@ The visual design is expected to change completely. Everything is set up so a re
 - **the fonts** in the FONTS block (Google Fonts links). The itch build subsets and bundles whatever is
   linked there.
 - **markup and CSS layout**, as long as the stable hooks stay: `data-screen`, `data-act`, `data-tool`,
-  `data-board`, element ids used by tests, and `window.EdokuDebug`. The e2e and QA suites drive the game
-  through these.
+  `data-board`, `data-set` (the settings inputs), `data-sheet`, `data-count` (the filter counts), the `data-more`
+  attribute the script sets on a sheet's panel or a chip row that can still scroll (the CSS fades that edge), element
+  ids used by tests (e.g. `#wc-stars`, `#wc-bonus`, `#wc-bonus-n`, `#wc-note-n`, `#wc-clean`, `#g-filter`, `#g-none`,
+  `#continue`, `#lsn-toc`), and `window.EdokuDebug`. The e2e and QA suites drive the game through these.
 
 Keep it working in both light and dark themes (`prefers-color-scheme` plus `data-theme`), with
 `prefers-reduced-motion`, and from 360px phones to desktop.
@@ -54,7 +56,7 @@ npm run build:itch          # + dist/itch/ and dist/edoku-itch.zip (needs networ
 npm run check               # validate all puzzles (unique + human-solvable), writes previews/<id>.png
 npm run test:core           # solver tests (soundness fuzz, explanations, puzzles)
 npm run test:e2e            # browser tests: desktop / 960×640 / phone × light / dark, ~2 min
-npm run test:qa             # adversarial QA suite, ~3 min
+npm run test:qa             # adversarial QA suites (qa-adversarial, qa-counter-caps, qa-adapt, qa-free), ~15 min
 ```
 
 Before finishing any change, run `npm run build`, `npm run test:core` and `npm run test:e2e`. Also look at
@@ -66,9 +68,9 @@ the screenshots in `test-output/`.
 src/core.js         human-logic solver + clue utilities (node + browser)
 src/game.html       the whole UI (fragment; CSS + JS inline)
 puzzles/*.json      levels: {"id","title","palette":{char:"#rrggbb"},"art":[rows]}, '.' = empty
-puzzles/order.json  packs (Dawn / Noon / Dusk) and order; `free` flag for future paid packs
+puzzles/order.json  packs (Dawn / Noon / Dusk) and order
 tools/              nonogram.py (validator), human.js, build.py
-tests/              core.test.js, e2e.test.js, qa-adversarial.test.js, fixtures/ (test-only puzzles)
+tests/              core.test.js, e2e.test.js, qa-*.test.js, fixtures/ (test-only puzzles)
 docs/index.html     build output
 ```
 

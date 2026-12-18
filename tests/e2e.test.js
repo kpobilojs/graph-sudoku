@@ -36,7 +36,7 @@ function fixture(id) {
 }
 const FIX = ['t-heart', 't-cup', 't-boat', 't-paw'].map(fixture);
 const BY = Object.fromEntries(FIX.map(p => [p.id, p]));
-const TEST_PACK = { id: 'test', title: 'Test pack', subtitle: 'fixtures for automated tests', free: true, puzzles: FIX };
+const TEST_PACK = { id: 'test', title: 'Test pack', subtitle: 'fixtures for automated tests', puzzles: FIX };
 
 // the "paw" reference clues (30 columns × 25 rows), typed into the Solver exactly as given (slash-separated)
 const PAW_ROWS = '5 2 2 5/4 4 4 2 4/3 6 4 4 3/2 6 4 4 2 2/1 4 2 2 4 1/1 2 4 1/1 8 2 1/1 14 2 1/1 16 2 1/1 19 1 1/1 19 1/1 20 1/1 21 1/1 21 1/1 21 1/1 21 1/1 7 11 1/1 5 12 1/1 12 1/1 15 1/2 15 1/2 14 2/3 14 3/4 13 4/5 13 5';
@@ -282,10 +282,10 @@ async function keyboard(page, tag) {
   await page.keyboard.press('Digit1');
 }
 
-// ---------- gallery: every free pack with all its puzzles, in order, each with a drawn thumbnail ----------
+// ---------- gallery: every pack with all its puzzles, in order, each with a drawn thumbnail ----------
 async function galleryPacks(page, tag) {
   const g = await page.evaluate(() => {
-    const cats = ((window.EDOKU_DATA && window.EDOKU_DATA.categories) || []).filter(c => c.free !== false && c.puzzles && c.puzzles.length);
+    const cats = ((window.EDOKU_DATA && window.EDOKU_DATA.categories) || []).filter(c => c.puzzles && c.puzzles.length);
     const want = cats.map(c => c.title + ': ' + c.puzzles.map(p => p.id).join(','));
     const secs = Array.from(document.querySelectorAll('#gallery-list .cat'));
     const got = secs.map(s => s.querySelector('.cat-title').textContent + ': ' + Array.from(s.querySelectorAll('.card'), c => c.dataset.id).join(','));
@@ -1065,32 +1065,6 @@ async function extras(browser) {
     check(errors.length === 0, 'missing data: no console errors');
     await ctx.close();
   }
-  // ITCH_URL: the support links appear only when it is set (gallery footer; win card from the 3rd solve)
-  {
-    const html = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
-    check(/const ITCH_URL = '';/.test(html), "ITCH_URL is declared empty in the build");
-    const variant = path.join(OUT, 'itch-url-variant.html');
-    fs.writeFileSync(variant, html.replace("const ITCH_URL = '';", "const ITCH_URL = 'https://example.itch.io/edoku';"));
-    const { ctx, page, errors } = await newPage(browser);
-    await page.goto('file://' + variant);
-    await page.waitForFunction(() => window.EdokuDebug);
-    const g = page.locator('.g-foot a.support-link');
-    check(await g.isVisible() && (await g.getAttribute('href')) === 'https://example.itch.io/edoku' && (await g.getAttribute('target')) === '_blank', 'gallery footer shows "Support Edoku" (new tab)');
-    const seen = [];
-    for (const id of ['t-heart', 't-cup', 't-boat']) {
-      await page.evaluate(i => window.EdokuDebug.openPuzzle(i), id);
-      await page.evaluate(() => window.EdokuDebug.solveCurrent());
-      seen.push(await page.locator('#wc-support').isVisible());
-    }
-    check(seen.join() === 'false,false,true', `win card support line from the 3rd solved puzzle on (${seen.join()})`);
-    check(errors.length === 0, 'ITCH_URL variant: no console errors');
-    await ctx.close();
-    const plain = await newPage(browser);
-    await plain.page.goto(URL);
-    await plain.page.waitForFunction(() => window.EdokuDebug);
-    check(!(await plain.page.locator('.g-foot a.support-link').isVisible()), 'with ITCH_URL empty the support link is hidden');
-    await plain.ctx.close();
-  }
 }
 
 // ---------- stars, gallery filters and the persistent undo history ----------
@@ -1111,7 +1085,9 @@ async function sampleStars(page, ms) {
   return page.evaluate(ms => new Promise(res => {
     const out = [], t0 = performance.now();
     const tick = () => {
-      out.push({ t: Math.round(performance.now() - t0), n: +document.getElementById('wc-stars').textContent, bonus: !document.getElementById('wc-bonus').hidden });
+      const b = document.getElementById('wc-bonus'), nx = document.getElementById('wc-next');
+      out.push({ t: Math.round(performance.now() - t0), n: +document.getElementById('wc-stars').textContent, bonus: !b.hidden && getComputedStyle(b).visibility === 'visible',
+        nextY: nx.offsetTop, badgeW: document.getElementById('wc-clean').offsetWidth });
       if (performance.now() - t0 < ms) setTimeout(tick, 40); else res(out);
     };
     tick();
@@ -1146,8 +1122,12 @@ async function rewards(browser) {
     const bonusLate = smp.every(q => !q.bonus || q.n >= hb);
     check(smp[0].n < hb && rising && mid >= 3 && reach && reach.t >= 700 && reach.t <= 1900,
       `win card: the stars count up from ${smp[0].n} to ${hb + hx} in about a second (reached at ${reach ? reach.t : '-'} ms, ${mid} steps in between)`);
-    check(fin.bonus && bonusLate && await textOf(page, '#wc-bonus') === `No-hints bonus +${hx}`,
-      `win card: a separate "${await textOf(page, '#wc-bonus')}" line appears once the base ${hb} is counted`);
+    const badge = (await textOf(page, '#wc-clean')).replace(/\s+/g, ' ').trim();
+    check(fin.bonus && bonusLate && await textOf(page, '#wc-bonus-n') === String(hx) && badge === `完No hints·+${hx} bonus stars`,
+      `win card: the bonus "+${hx}" appears in the No hints badge once the base ${hb} is counted ("${badge}")`);
+    // nothing on the card moves while the stars count up: the bonus keeps its room in the badge from the start
+    const ys = [...new Set(smp.map(q => q.nextY))], ws = [...new Set(smp.map(q => q.badgeW))];
+    check(ys.length === 1 && ws.length === 1, `win card: no layout shift during the count-up ("Next puzzle" at ${ys.join(' / ')} px, badge ${ws.join(' / ')} px wide)`);
     let s = await state(page);
     check(s.stars.earned === hb + hx && s.stars.total === hb + hx && (await record(page, heart.id)).stars === hb + hx, `the first solve earns ${hb} + ${hx} stars and saves them with the record`);
     await shot(page, 'rewards-win-stars');
@@ -1179,7 +1159,7 @@ async function rewards(browser) {
     s = await state(page);
     const note = await textOf(page, '#wc-stars-note');
     check(s.stars.earned === hb + hx && s.stars.total === total && s.win && !s.win.first && await page.locator('#wc-stars-box').isHidden()
-      && await page.locator('#wc-bonus').isHidden() && note === `${hb + hx} earned on your first solve`,
+      && await page.locator('#wc-bonus').isHidden() && note === `You earned ${hb + hx} stars on your first solve.`,
       `"Solve again" never earns stars twice: the card says "${note}", the total stays ${s.stars.total}`);
     await shot(page, 'rewards-win-again');
     // filters: All / In progress / Solved with counts
@@ -1392,6 +1372,77 @@ async function rewards(browser) {
     const again = await record(page, 't-paw');
     check(s.mode === 'play' && s.undo === 0 && s.redo === 0 && !('hist' in again), '"Solve again" starts with no history');
     check(errors.length === 0, 'history caps: no console errors' + (errors.length ? ' — ' + errors.join(' | ') : ''));
+    await ctx.close();
+  }
+  // a stroke still being painted is not a step yet: a save in its middle leaves it out of the board as well, so a
+  // reload mid-stroke brings back a board and a history that agree (and Undo walks back to the empty board)
+  {
+    const { ctx, page, errors } = await newPage(browser);
+    await page.goto(URL + '#t-cup');
+    await page.waitForFunction(() => window.EdokuDebug && window.EdokuDebug.getState().screen === 'game');
+    await settle(page, 60);
+    await mouseStroke(page, 2, 2, 2, 2); await mouseStroke(page, 4, 4, 4, 6);
+    await settle(page);
+    const before = await state(page);
+    // press on (4,4), which is filled (so the drag clears fills), drag to (4,6) and keep the button down
+    const a = await center(page, 4, 4), b = await center(page, 4, 6);
+    await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 3 });
+    await settle(page);
+    const mid = await state(page);
+    await setVisibility(page, true); await setVisibility(page, false); // a save (the tab was hidden) mid-stroke
+    const rec = await record(page, 't-cup');
+    check(mid.cells !== before.cells && rec && rec.cells === before.cells && rec.hist && rec.hist.u.length === before.undo,
+      `a save in the middle of a stroke stores the board without it (${rec && rec.hist ? rec.hist.u.length : 0} of ${before.undo} strokes, board as before the press)`);
+    await page.reload(); // pagehide saves with the button still down
+    await page.mouse.up();
+    await page.waitForFunction(() => window.EdokuDebug && window.EdokuDebug.getState().screen === 'game');
+    await settle(page, 60);
+    let s = await state(page);
+    check(s.cells === before.cells && s.undo === before.undo, `a reload mid-stroke: the board and its ${s.undo} strokes agree (the open stroke is dropped)`);
+    await ctrlZ(page, s.undo);
+    s = await state(page);
+    check(s.cells === '.'.repeat(100) && s.undo === 0, 'and Undo walks back to the empty board');
+    check(errors.length === 0, 'reload mid-stroke: no console errors' + (errors.length ? ' — ' + errors.join(' | ') : ''));
+    await ctx.close();
+  }
+  // nearly full storage (on itch.io every game shares one origin): a record too big for the room left gives up its
+  // oldest strokes, never its board. Here writes of the 30×25 record over 6 000 characters fail.
+  {
+    const { ctx, page, errors } = await newPage(browser);
+    await page.addInitScript(() => {
+      const o = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (String(k) === 'edoku.v1.p.t-paw' && String(v).length > 6000) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; }
+        return o.call(this, k, v);
+      };
+    });
+    await page.goto(URL + '#t-paw');
+    await page.waitForFunction(() => window.EdokuDebug && window.EdokuDebug.getState().screen === 'game');
+    const boards = await page.evaluate(() => {
+      const out = [window.EdokuDebug.getState().cells];
+      for (let k = 0; k < 12; k++) {
+        const a = []; for (let i = 0; i < 750; i++) a.push((i + k) % 2 ? '#' : (i % 3 ? '.' : 'x'));
+        window.EdokuDebug.setCells(a.join(''));
+        out.push(window.EdokuDebug.getState().cells);
+      }
+      return out;
+    });
+    await sleep(600);
+    const live = await state(page);
+    const rec = await record(page, 't-paw');
+    const kept = rec && rec.hist ? rec.hist.u.length : 0;
+    check(rec && rec.cells === boards[12] && kept >= 1 && kept < 12, `too big for the room left: the latest board is stored, with the newest ${kept} of 12 strokes`);
+    // within the session every stroke is still there (leave the puzzle and come back)
+    await page.evaluate(() => { window.EdokuDebug.openPuzzle('t-cup'); window.EdokuDebug.openPuzzle('t-paw'); });
+    let s = await state(page);
+    check(s.cells === boards[12] && s.undo === live.undo && live.undo === 12, `in this session all ${s.undo} strokes are kept`);
+    await reloadGame(page);
+    s = await state(page);
+    check(s.cells === boards[12] && s.undo === kept, `after a reload: the latest board, and the strokes that were stored (${s.undo})`);
+    await ctrlZ(page);
+    s = await state(page);
+    check(s.cells === boards[11], 'and the newest stroke undoes to the board before it');
+    check(errors.length === 0, 'nearly full storage: no console errors' + (errors.length ? ' — ' + errors.join(' | ') : ''));
     await ctx.close();
   }
   // reduced motion: the stars appear at once, bonus included
@@ -1651,8 +1702,12 @@ async function adapt(browser) {
     await page.goto(URL);
     await page.waitForFunction(() => window.EdokuDebug);
     const cr = {};
-    for (const bg of ['--paper-2', '--done-wash', '--wash', '--wash-strong']) cr[bg] = await contrast(page, '--done', bg);
-    check(Object.values(cr).every(x => x >= 4.5), `${scheme}: --done reads at ≥4.5:1 on every clue-strip background (${JSON.stringify(cr)})`);
+    for (const bg of ['--paper-2', '--done-wash', '--wash']) cr[bg] = await contrast(page, '--done', bg);
+    cr['--done-lit on --wash-strong'] = await contrast(page, '--done-lit', '--wash-strong');
+    check(Object.values(cr).every(x => x >= 4.5), `${scheme}: finished numbers read at ≥4.5:1 on every clue-strip background (${JSON.stringify(cr)})`);
+    // a partly finished clue must not rest on hue alone: --done stands apart from --ink in lightness too (≥2:1)
+    const dv = await contrast(page, '--done', '--ink');
+    check(dv >= 2, `${scheme}: --done differs from --ink in lightness, not only in hue (${dv}:1)`);
     await openSettings(page);
     await page.locator('#sheet-settings .seg label', { hasText: 'Green' }).click();
     await page.keyboard.press('Escape');
@@ -1687,7 +1742,7 @@ async function adapt(browser) {
     await page.locator('.rp-ctl [data-act="rp-last"]').click();
     await settle(page, 450);
     const rEnd = await page.evaluate(() => window.EdokuDebug.clueLook('row', 1, 'replay'));
-    check(r0.strip === 'paper2' && r0.numbers.every(k => k === 'ink') && rEnd.full && ['doneWash', 'washStrong'].includes(rEnd.strip) && rEnd.numbers.every(k => k === 'done'),
+    check(r0.strip === 'paper2' && r0.numbers.every(k => k === 'ink') && rEnd.full && ['doneWash', 'washStrong'].includes(rEnd.strip) && rEnd.numbers.every(k => k === (rEnd.strip === 'washStrong' ? 'doneLit' : 'done')),
       `${scheme}: the Walkthrough uses Green too: row 2 plain at the start, green once settled (${JSON.stringify(r0)} → ${JSON.stringify(rEnd)})`);
     await shot(page, `adapt-green-walkthrough-${scheme}`);
     // the step's technique pill opens that technique's lesson
@@ -1753,7 +1808,7 @@ async function adapt(browser) {
         `${tag}: "${t0.name}" plays: its ${anim.length} cells grow in one after another (${anim[0]} … ${anim[anim.length - 1]})`);
       await sleep(1000);
       const t1 = (await page.evaluate(() => window.EdokuDebug.lessons())).find(l => l.tech === tech), want = truth.find(t => t.tech === tech).after;
-      check(t1.state === 'after' && t1.shown === want && await textOf(page, `#lesson-${tech} .lsn-play span`) === 'Again', `${tag}: …and ends showing the step (${t1.shown}), with "Again"`);
+      check(t1.state === 'after' && t1.shown === want && await textOf(page, `#lesson-${tech} .lsn-play span`) === 'Show again', `${tag}: …and ends showing the step (${t1.shown}), with "Show again"`);
       await shot(page, `adapt-lessons-${v.name}-${scheme}-played`);
       await page.keyboard.press('Escape');
       check((await state(page)).sheet === null, `${tag}: Esc closes the sheet`);

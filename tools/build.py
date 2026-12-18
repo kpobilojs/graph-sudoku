@@ -12,7 +12,7 @@ Outputs:
 
 src/game.html must contain the exact markers  /*@@CORE@@*/  and  /*@@PUZZLES@@*/  (each once, each inside
 its own <script>). CORE is replaced by src/core.js (window.EdokuCore). PUZZLES is replaced by:
-  window.EDOKU_DATA = {"categories":[{"id","title","subtitle","free":true,"puzzles":[...]}]};
+  window.EDOKU_DATA = {"categories":[{"id","title","subtitle","puzzles":[...]}]};
 Each puzzle: {"id","title","w","h","palette":{key:"#rrggbb"},"art":[rows],"difficulty":1-5,"steps":N,"stars":S}
 ('.' = empty). difficulty/steps come from the human solver (tools/human.js). stars is the puzzle's reward for its
 first solve: round(steps / 3) + 5 (the game adds a +25% no-hints bonus, rounded up, on top).
@@ -64,8 +64,7 @@ def main():
             p = json.load(open(files[pid], encoding="utf-8"))
             ps.append(entry(p))
             used.add(pid)
-        cats.append({"id": cat["id"], "title": cat["title"], "subtitle": cat.get("subtitle", ""),
-                     "free": cat.get("free", True), "puzzles": ps})
+        cats.append({"id": cat["id"], "title": cat["title"], "subtitle": cat.get("subtitle", ""), "puzzles": ps})
     rest = sorted(set(files) - used)
     if rest:
         ps = []
@@ -73,7 +72,7 @@ def main():
             p = json.load(open(files[pid], encoding="utf-8"))
             ps.append(entry(p))
         ps.sort(key=lambda p: p["w"] * p["h"])
-        cats.append({"id": "misc", "title": "More", "subtitle": "", "free": True, "puzzles": ps})
+        cats.append({"id": "misc", "title": "More", "subtitle": "", "puzzles": ps})
     data = "window.EDOKU_DATA = " + json.dumps({"categories": cats}, ensure_ascii=False, separators=(",", ":")) + ";"
     src = open(os.path.join(ROOT, "src", "game.html"), encoding="utf-8").read()
     for m in (MARK, CORE_MARK):

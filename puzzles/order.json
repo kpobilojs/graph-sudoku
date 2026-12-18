@@ -1,10 +1,10 @@
 {
   "categories": [
-    {"id": "dawn", "title": "Dawn", "subtitle": "5×5 and 10×10 · warm-up", "free": true,
+    {"id": "dawn", "title": "Dawn", "subtitle": "5×5 and 10×10 · warm-up",
      "puzzles": ["mushroom", "turtle", "onigiri", "torii", "tea-cup"]},
-    {"id": "noon", "title": "Noon", "subtitle": "15×15 · garden and home", "free": true,
+    {"id": "noon", "title": "Noon", "subtitle": "15×15 · garden and home",
      "puzzles": ["lantern", "butterfly", "carp-streamers", "cat", "bonsai"]},
-    {"id": "dusk", "title": "Dusk", "subtitle": "20×20 to 30×25 · for the patient", "free": true,
+    {"id": "dusk", "title": "Dusk", "subtitle": "20×20 to 30×25 · for the patient",
      "puzzles": ["panda", "fuji", "crane", "pagoda", "cat-paw"]}
   ]
 }

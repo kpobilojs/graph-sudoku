@@ -9,14 +9,14 @@ The game is inspired by the classic "Japanese crossword" genre that the user pla
 has its own name, art and identity. Never reference other games by name, and never copy their pictures. All
 puzzles in `puzzles/` are original.
 
-**First release: itch.io** (HTML5, free with optional donations), see "itch.io target". A Claude Artifact
-copy of the page is used for quick previews.
+**First release: itch.io** (HTML5), see "itch.io target". A Claude Artifact copy of the page is used for quick
+previews. **The game is free: every level ships to everyone.**
 
-**Version 1 scope (for play-testing):** a limited set of FREE levels (15 puzzles in 3 packs), plus the
-human-logic solver, which powers hints, the step-by-step "Walkthrough" and the "Solver" screen.
-NOT in v1: paid packs, level editor, community. Keep the data model and code ready for them. Puzzles come in
-packs (`categories[].free`). All solving logic lives in the reusable `src/core.js`. Persistence is keyed by
-puzzle id, so user-made puzzles can be added later.
+**Version 1 scope (for play-testing):** 15 puzzles in 3 packs, plus the human-logic solver, which powers
+hints, the step-by-step "Walkthrough" and the "Solver" screen.
+NOT in v1: level editor, community. Keep the data model and code ready for them. Puzzles come in packs
+(`categories[]`). All solving logic lives in the reusable `src/core.js`. Persistence is keyed by puzzle id, so
+user-made puzzles can be added later.
 
 The current visual identity below is a PLACEHOLDER; the user will bring a different design later. Keep all
 styling in tokens so the game is easy to reskin.
@@ -47,7 +47,7 @@ docs/index.html       BUILD OUTPUT. Never edit by hand; run `python3 tools/build
 `src/game.html` contains `<script>/*@@CORE@@*/</script>`, which the build replaces with src/core.js. It also
 contains the marker `/*@@PUZZLES@@*/` exactly once, inside another `<script>`. The build replaces that
 marker with
-`window.EDOKU_DATA = {categories:[{id,title,subtitle,free,puzzles:[{id,title,w,h,palette,art,difficulty,steps,stars}]}]};`
+`window.EDOKU_DATA = {categories:[{id,title,subtitle,puzzles:[{id,title,w,h,palette,art,difficulty,steps,stars}]}]};`
 (`difficulty` 1–5 and `steps` come from the human solver; `stars` = round(steps / 3) + 5 is the puzzle's reward, see
 "Stars"; the game works it out the same way when it is missing).
 `art` is an array of `h` strings, each of length `w`. `'.'` is an empty cell. Any other char is a filled
@@ -100,10 +100,6 @@ empty-state message instead of crashing.
 - **Shared storage:** every itch HTML game runs on the same origin (html-classic.itch.zone), so all games
   share one localStorage. Every key MUST start with `edoku.v1.`. Never call `localStorage.clear()`, and
   never read or remove other keys.
-- Donations: the itch page is set to free with an optional donation. In-game, show a quiet "Support Edoku"
-  link that opens `ITCH_URL` in a new tab. Put it in the gallery footer and as a small line on the win card
-  from the 3rd solved puzzle on. `const ITCH_URL = ''` sits at the top of the main script; while it is
-  empty, the links are hidden. Never nag; no popups.
 - The itch build must work offline from the zip: no network at all. That is why fonts go through the
   FONTS markers.
 
@@ -138,7 +134,7 @@ Tokens (adjust values if needed, keep the roles):
 --grid       #c8bba7  / #3a3845                  thin grid lines
 --grid-bold  #8c7a64  / #6b6578                  every-5th line and board border
 --sakura     #e7a1b4  / #f0a8bc                  accent wash: row/column highlight, hover, progress
---sakura-ink #b84a6e  / #f3b9c9                  accent text/icons on paper, active tool
+--sakura-ink #a8405f  / #f3b9c9                  accent text/icons on paper, active tool (≥4.5:1 on --paper)
 --hanko      #c23b2e  / #e2513f                  vermilion seal: logo & "solved" stamp ONLY
 --cross      #9a8d7d  / #8a8296                  the × marks
 ```
@@ -160,28 +156,40 @@ plus the word "Edoku". No emoji anywhere in the UI.
 
 ### 1. Gallery (home)
 - Header: hanko logo, "Edoku", tagline "picture logic puzzles", overall stat "3 of 15 solved" and, next to it, the
-  total stars earned ("★ 112", a star icon plus the number; screen readers hear "112 stars earned").
+  total stars earned ("★ 112", a star icon plus the number; screen readers hear "112 stars earned"). On phones the
+  fullscreen toggle sits beside the brand, so the stats, "How to play" and Settings keep one line even with a
+  three-digit total (360 px included).
+- The "Continue" chip (the last puzzle opened, while an attempt is underway on it) and, after it, the filters. On wide
+  screens they share one row, so at 960×640 the first row of cards is whole in view; on phones they stack.
 - Filters, above the packs: a segmented control "All · In progress · Solved", each with its count ("In progress 2").
-  - All: every puzzle. In progress: the card shows an attempt underway ("42% filled" or "Started"), so a solved
-    puzzle that was started again counts too. Solved: ever solved (the same number as "N of 15 solved").
+  - All: every puzzle. In progress: the card shows an attempt underway ("42% filled" or "Started": the board has a
+    fill or a cross and is not the finished picture), so a solved puzzle that was started again counts too, crosses
+    only included. Solved: ever solved (the same number as "N of 15 solved"). The card's state, its thumbnail, the
+    filter and the Continue chip all follow this one rule.
   - Packs with no matching puzzle are hidden. When nothing matches at all, a friendly line says so ("Nothing solved
     yet. Your finished pictures will gather here." / "Nothing in progress right now. Open any puzzle to start one.")
     with a "Show all puzzles" button.
   - It is a real radio group (`role="radiogroup"`, arrow keys move the choice), and the choice is remembered in the
-    settings (`filter`: all | progress | solved).
-- One section per pack (title, subtitle). Cards sit in a responsive grid (2 columns on phones).
+    settings (`filter`: all | progress | solved). The chosen segment is an `--ink` chip with `--paper-2` text (≥3:1
+    against the track in both themes); the others read at ≥4.5:1 on the track.
+  - A keyboard player coming back from a puzzle lands on its card; when the filter now hides that card (solved or reset
+    under "In progress"), focus goes to "Show all puzzles" in the empty state, else to the chosen filter, never to the
+    page itself.
+- One section per pack (title, subtitle, "2 of 5 solved"; phones show "2 of 5"). Under "In progress" the solved count
+  is hidden. Cards sit in a responsive grid (2 columns on phones).
 - Card: thumbnail canvas, title, size "15×15" and its state:
   - new: a blank paper grid with faint 5×5 subdivisions and a large "?";
   - in progress: the player's current fills in ink, plus "42% filled";
   - solved: the coloured art, a small hanko "完" and the best time; a gold seal if solved without hints.
 - The card also shows difficulty as 1–5 small ink dots (from `difficulty`).
-- A star tag, like a small paper luggage tag pinned to the card's top-left corner (over the thumbnail's margin):
-  "★ 47", the puzzle's reward. Once solved it shows the stars earned (bonus included) and turns gold. Its colours are
-  THEME tokens (`--tag`, `--tag-edge`, `--star`; earned: `--gold-soft`, `--gold`). The card's accessible name includes
-  "47 stars" / "59 stars earned".
+- A star tag, like a small paper luggage tag pinned to the card's top-left corner (over the thumbnail's margin, never
+  over the picture, phones included): "★ 47", the puzzle's reward. Once solved it shows the stars earned (bonus
+  included) and turns into a solid gold tag, clearly unlike a reward still to win. Its colours are THEME tokens (`--tag`,
+  `--tag-edge`, `--star`; earned: `--gold` with `--on-gold` text). The card's accessible name includes "47 stars" /
+  "59 stars earned".
 - Clicking a card opens the game. Cards are keyboard accessible.
 - A "How to play" button opens the help sheet. The footer has the links "Solver: walk through any puzzle" and
-  "Techniques: learn to solve" (the Techniques sheet, see below), and the "Support Edoku" link (see itch).
+  "Techniques: learn to solve" (the Techniques sheet, see below).
 - The page opens in a realistic working state: the gallery with real puzzles, no splash screen.
 
 ### 2. Game
@@ -206,9 +214,11 @@ plus the word "Edoku". No emoji anywhere in the UI.
     - Fade (default): `--ink-soft` (faded);
     - Green: `--done`, and the whole clue strip of a line that matches its clue (its fills spell out the clue, as
       `EdokuCore.cluesOf` reads them; the "0" of an empty line matches while nothing in it is filled) gets the
-      `--done-wash` background, like a finished row on paper. Both are THEME tokens with light and dark values;
-      `--done` reads at ≥4.5:1 on `--paper-2`, `--done-wash`, `--wash` and `--wash-strong`. A hint's line and the
-      hovered line keep their own wash over the green one.
+      `--done-wash` background, like a finished row on paper. All are THEME tokens with light and dark values;
+      `--done` reads at ≥4.5:1 on `--paper-2`, `--done-wash` and `--wash`, and differs from `--ink` in lightness too
+      (≥2:1), so a partly finished clue does not rest on hue alone. On the hint's / Walkthrough step's `--wash-strong`
+      strip the finished numbers use `--done-lit` (≥4.5:1 there). A hint's line and the hovered line keep their own
+      wash over the green one.
   - When `error` is true, the line's clues show in `--sakura-ink` with a dotted underline. This only
     happens while the setting "Highlight line mistakes" is on (default on).
 - Win: every row and every column matches its clue. The check runs against the clues, not the stored art.
@@ -245,7 +255,8 @@ plus the word "Edoku". No emoji anywhere in the UI.
       placed in those rows and columns (and the player hasn't touched since) that no line justifies any more
       go again, in that stroke's step, so a mis-tap corrected by a second tap leaves nothing behind;
   - "Tap again to cross", default off, described as "With Fill, tapping a filled cell crosses it and tapping a cross
-    clears it. Drags work as before." (the original's "cross on second click", for touch players): see "Input model";
+    clears it. Dragging still paints a line." (the original's "cross on second click", for touch players): see "Input
+    model";
   - "Sound": a tiny WebAudio brush tick, default off. Every sound in Edoku is off by default;
   - "Ambient sound", default off, described as "A quiet breeze with a wind chime now and then.":
     - a slow generative WebAudio soundscape: looping pink noise through two slowly swept filters (a soft breeze or a far
@@ -255,10 +266,19 @@ plus the word "Edoku". No emoji anywhere in the UI.
     - it starts only after a user gesture once the setting is on (switching it on is one; after a reload with it on,
       it waits for the first click, tap or key), and fades in and out over about 1 s;
     - while the tab is hidden it fades out and its AudioContext is suspended; it resumes when the tab is shown;
+    - when the context stops from outside while the tab stays visible (iOS: a call or Siri, `suspended` or the
+      non-standard `interrupted`; another app's audio), no chime is scheduled on its frozen clock (they would all ring
+      at once later); the next gesture resumes it;
     - switching it off fades it out and then tears it down completely: sources stopped, nodes disconnected, the
       AudioContext closed. The brush tick is independent of it;
-  - "Finished clues": Fade (default) or Green, a segmented control, with the note "Green also tints the clue strip of
-    a line that matches its clue." (see "Clue feedback"). The Walkthrough follows it too;
+  - "Finished clues": Fade (default) or Green, a segmented control, with the note "Finished numbers fade, or turn
+    green. Green also tints the clues of a finished line." (see "Clue feedback"). The Walkthrough follows it too;
+  - "Appearance": Auto, Light or Dark;
+  - Layout: three groups with small headings, Board (the first five), Sound (Sound, Ambient sound) and Look (Finished
+    clues, Appearance). Where the sheet is wide enough (≥720 px) Board sits in the left column and Sound and Look in the
+    right, so every control is in view without scrolling at 1366×900 and 960×640. On phones it is one column that
+    scrolls. Every sheet that can still scroll down shows a soft fade at its bottom edge (the script sets `data-more` on
+    the panel), since overlay scrollbars give no hint.
 
 ### 3. Win overlay
 - The board's ink cells change to their palette colours in a staggered diagonal sweep (≤1.2 s). The clue
@@ -266,12 +286,14 @@ plus the word "Edoku". No emoji anywhere in the UI.
 - Sakura petals drift on a canvas: about 40 petals, stopping after 6 s, skipped with reduced motion.
 - Card: "Solved!", the puzzle title, time, hints used, stars, and a "No hints" badge when 0 were used.
   - Stars (see "Stars"): on a first solve the "Stars" number counts up from 0 in about a second (at once with reduced
-    motion); when no hint was used, a separate line "No-hints bonus +12" appears once the base is counted and the
-    number ticks on to the total. A later solve ("Solve again") earns nothing: the Stars column gives way to the line
-    "★ 59 earned on your first solve". A re-opened solved puzzle shows "Best time" and the stars it earned.
+    motion); when no hint was used, the bonus shows in the badge, "完 No hints · +12 ★", once the base is counted, and
+    the number ticks on to the total. The bonus keeps its room in the badge from the start (it fades in), so nothing on
+    the card or the board moves while the stars count. A later solve ("Solve again") earns nothing: the Stars column
+    gives way to the line "You earned ★ 59 on your first solve." A re-opened solved puzzle shows "Best time" and the
+    stars it earned.
   - Buttons: "Next puzzle" (the next unsolved one in order), "How it's solved" (opens the Walkthrough) and
-    "All puzzles".
-  - From the 3rd solved puzzle on, add a small "Enjoying Edoku? Support it" line when `ITCH_URL` is set.
+    "All puzzles". "Solve again" and "All puzzles" share a row while both labels fit, else take one row each (never
+    clipped).
 - Re-opening a solved puzzle shows the coloured picture plus "Solve again", which resets that puzzle after
   an inline confirmation. "Solve again" starts with an empty board, 0:00, 0 hints and no undo history; the solved
   flag, best time and stars are kept.
@@ -282,7 +304,8 @@ plus the word "Edoku". No emoji anywhere in the UI.
 - Solving it without a hint adds a 25% bonus, rounded up (47 → +12).
 - Stars are earned once, on the first solve, and saved with the puzzle's record. "Solve again" never earns more, and a
   later hint-free solve does not add the bonus afterwards.
-- There is nothing to spend them on in v1: no shop, no timers, no paywalls. They are a quiet measure of progress.
+- Stars are not spent on anything: they are a quiet measure of progress. "How to play" explains them in a few words
+  (the tag shows what a puzzle is worth, the 25% no-hints bonus, earned once, the tag turns gold).
 
 ## Input model (important: this is what makes it feel good)
 
@@ -392,15 +415,18 @@ Our adaptation of the classic "How to solve" lessons, driven by our own solver, 
 hint.
 - A sheet (`#sheet-lessons`, `data-sheet="lessons"`, wider than the others: THEME `--sheet-wide`), reachable from
   the help sheet ("Learn the techniques"), the gallery footer ("Techniques: learn to solve") and the Walkthrough's
-  technique pill (it opens on that lesson, marks it, scrolls it into view and plays it). Its title and Close stay in
-  view while it scrolls.
+  technique pill (it opens on that lesson, marks it, scrolls it into view and plays it). Its title, Close and the row of
+  chips stay in view while it scrolls, so any lesson is one tap from any other. On phones and short screens the chips
+  are a single row that scrolls sideways (the current one is brought into it).
+- A short intro: "Every hint and every Walkthrough step uses one of these, easiest first. Each example is one row:
+  press Show me to see which cells the step decides. The text is exactly what a hint would say."
 - One lesson card per technique in `EdokuCore.TECHS`, in that (level) order, plus a row of chips that jump to each.
   Each card has:
   - the technique's name, its level and one plain sentence with the idea;
   - an example row of 8–12 cells with its clue and the cell numbers under it (the cells shrink to fit a 360 px phone;
     THEME `--lesson-cell` is their largest size);
   - "Show me": the cells the step settles grow in one after another (at once with reduced motion) and keep a dashed
-    outline, like a hint's; then the button says "Again";
+    outline, like a hint's; then the button says "Show again" (it keeps its width);
   - "What a hint says": the explanation, made by the REAL core: `EdokuCore.lineDeductions` on the example row, that
     technique's deduction (most cells first, as a hint picks), worded by `EdokuCore.explain` for "Row 1".
 - The example rows (`LESSON_EXAMPLES` in `src/game.html`, plain JSON) are crafted so that the technique is the step a
@@ -424,6 +450,17 @@ hint.
     and keeps only the sound newest part; anything corrupt or mismatched is ignored, never applied, and never changes
     the board.
   - Reset keeps only itself; "Solve again" and a win clear the history (a solved puzzle saves none).
+  - A stroke still being painted (a mouse button, finger or key held down) is not a step yet: saves leave its cells
+    out, so the saved board and the saved history always agree. A reload in the middle of it drops it.
+  - When the record does not fit in localStorage (another game on the shared origin filled it), the history gives
+    way, never the board: the bare board is stored first, then as many of the newest strokes as fit (what fitted at the
+    last save is tried first, then a binary search, at most 12 tries), so after a reload the board is always the latest
+    and a record a few bytes too big loses only a stroke or two. The session keeps the full record in memory.
+- Two tabs on the same puzzle: records are last-writer-wins for the board and the attempt (cells, time, hints, done),
+  but what was achieved never goes back. Every save keeps the stored record's solved, solvedWithoutHints, stars (the
+  larger) and best time (the shorter), so a tab that is behind can neither erase a solve made in another tab nor earn
+  its stars a second time (its own solve then counts as a re-solve). A gallery on screen refreshes when another tab
+  saves (the `storage` event).
 - Also the settings (`edoku.v1.settings`: highlight, counter, errors, autocross, tapcross, sound, ambient, clues
   `fade|green`, theme, filter; anything missing or invalid falls back to its default) and the last opened puzzle.
 - Debounce saves to at most every 500 ms, plus on `visibilitychange`/`pagehide`.
@@ -437,14 +474,16 @@ hint.
 - Two settings in a line each: "Tap again to cross" (Fill cycles a cell with each tap: filled, crossed, empty; handy on
   a phone) and "Finished clues: Green" (finished numbers turn green, and so does the clue strip of a line that matches
   its clue).
+- Stars: "Each puzzle's tag shows the stars it is worth. Solve it without a hint for a 25% bonus. Stars are earned
+  once, on the first solve, and the tag turns gold. They simply measure your progress."
 - A few techniques: Overlap, Whole line, Out of reach and Anchored overlap, then a "Learn the techniques" button that
   opens the Techniques sheet.
 - Every Edoku puzzle has exactly one solution, reachable without guessing.
 
 ## Later (NOT in v1; just keep the door open)
 
-Paid puzzle packs (`free:false` packs shown locked), a level editor (it would reuse `solveHuman` to certify
-"solvable by logic"), community sharing. Do not build UI for these now.
+A level editor (it would reuse `solveHuman` to certify "solvable by logic") and community sharing. Do not build UI
+for these now.
 
 ## Code structure (single file but modular)
 
@@ -483,7 +522,8 @@ updates or a canvas board is fine. With canvas, handle devicePixelRatio and keep
   - checks undo/redo, right-click cross and persistence after reload;
   - checks stars (tags, header total, the win card's count-up and bonus, no double award), the gallery filters
     (counts, filtering, empty state, keyboard, remembered) and the undo history across reloads (caps, corrupt data,
-    Reset / Solve again); `node tests/e2e.test.js rewards` runs only that part;
+    Reset / Solve again, a reload mid-stroke, nearly full storage); `node tests/e2e.test.js rewards` runs only that
+    part;
   - checks the settings, sounds and lessons (`node tests/e2e.test.js adapt`): every sound off by default and no
     AudioContext until asked; the Ambient sound's life cycle through `EdokuDebug.ambientState()` (gesture start, fade
     in to −30 dBFS, hidden tab → suspended, off → torn down and closed, waiting after a reload) and its level via an
@@ -495,3 +535,7 @@ updates or a canvas board is fine. With canvas, handle devicePixelRatio and keep
   - checks for no console errors and no horizontal scroll
     (`document.documentElement.scrollWidth <= innerWidth`);
   - saves screenshots to `test-output/` (gitignored).
+- `npm run test:qa` runs the adversarial suites: `qa-adversarial`, `qa-counter-caps`, `qa-adapt` and `qa-free` (the free
+  game: nothing for sale and no links out, English only, stars, filters, Tap again to cross, Green, the Ambient sound, lessons,
+  the undo history under a full origin, two tabs, and the layout and contrast of the new UI: `node tests/qa-free.test.js
+  [section …]`).

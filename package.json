@@ -9,7 +9,7 @@
     "check": "python3 tools/nonogram.py check-all",
     "test:core": "node tests/core.test.js",
     "test:e2e": "python3 tools/build.py && node tests/e2e.test.js",
-    "test:qa": "python3 tools/build.py && node tests/qa-adversarial.test.js && node tests/qa-counter-caps.test.js",
+    "test:qa": "python3 tools/build.py && node tests/qa-adversarial.test.js && node tests/qa-counter-caps.test.js && node tests/qa-adapt.test.js && node tests/qa-free.test.js",
     "test": "npm run check && npm run test:core && npm run test:e2e"
   },
   "devDependencies": {

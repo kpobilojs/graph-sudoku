@@ -31,7 +31,7 @@ const AMBIG = { id: 't-ambig', title: 'Ambiguous (test)', w: 5, h: 5, palette: {
   art: ['k....', '.k...', '.....', '.....', '.....'] };
 const FIX = ['t-heart', 't-cup', 't-boat', 't-paw'].map(fixture).concat([AMBIG]);
 const BY = Object.fromEntries(FIX.map(p => [p.id, p]));
-const TEST_PACK = { id: 'test', title: 'Test pack', subtitle: 'fixtures for automated tests', free: true, puzzles: FIX };
+const TEST_PACK = { id: 'test', title: 'Test pack', subtitle: 'fixtures for automated tests', puzzles: FIX };
 
 const PAW_ROWS = '5 2 2 5/4 4 4 2 4/3 6 4 4 3/2 6 4 4 2 2/1 4 2 2 4 1/1 2 4 1/1 8 2 1/1 14 2 1/1 16 2 1/1 19 1 1/1 19 1/1 20 1/1 21 1/1 21 1/1 21 1/1 21 1/1 7 11 1/1 5 12 1/1 12 1/1 15 1/2 15 1/2 14 2/3 14 3/4 13 4/5 13 5';
 const PAW_COLS = '25/4 5/3 3/2 2/1 1/2 7/4 9/6 11/6 11/4 11 4/2 12 6/12 6/3 11 7/5 10 8/5 19/3 19/19/2 19/4 18/4 18/2 18/2 17/4 16/4 12/2 7/1 3 4 1/2 2 2/3 3/4 4/25';

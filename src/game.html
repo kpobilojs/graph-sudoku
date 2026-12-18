@@ -25,7 +25,7 @@
   --grid:#c8bba7;         /* thin grid lines, hairlines */
   --grid-bold:#8c7a64;    /* every-5th line and board border */
   --sakura:#e7a1b4;       /* accent wash: row/column highlight, active tool */
-  --sakura-ink:#b84a6e;   /* accent text and icons, line mistakes, focus ring */
+  --sakura-ink:#a8405f;   /* accent text and icons, line mistakes, focus ring (≥4.5:1 on --paper and --paper-2) */
   --wash:#f2dada;         /* board: the hovered row/column (cells and clue strips) */
   --wash-strong:#eec6cc;  /* board: the hint's / Walkthrough step's line, the hovered cell */
   --flash:#b84a6e;        /* board: pulse over a cell that doesn't fit the clues (contrasts with ink and paper) */
@@ -35,12 +35,14 @@
   --cross-lit:#7d7064;    /* the × marks on a washed line (≥3:1 on --wash-strong) */
   --count-on-fill:#f1e4c8; /* board: the run counter's number on a filled cell (paper on ink) */
   --count-ink:#2f5677;    /* board: the run counter's number on an empty or crossed cell: indigo, never the mistake pink (≥4.5:1 on --wash-strong) */
-  --gold:#94701f;         /* solved without hints; earned stars */
-  --gold-soft:#efe0b6;
+  --gold:#7a5b16;         /* solved without hints; earned stars (text: ≥4.5:1 on --paper-2 and --gold-soft) */
+  --gold-soft:#efe0b6;    /* the "No hints" badge */
+  --on-gold:#fbf6ea;      /* text and the star on an earned (gold) star tag */
   --star:#9a6d12;         /* the star glyph of a reward (gallery tags, header total, win card) */
   --tag:#fbf7ee;          /* the paper star tag on a gallery card */
   --tag-edge:#d3c3a6;     /* its edge and punched hole */
-  --done:#2b6131;         /* "Finished clues: Green": a finished clue number (≥4.5:1 on --paper-2, --done-wash, --wash and --wash-strong) */
+  --done:#2b6131;         /* "Finished clues: Green": a finished clue number (≥4.5:1 on --paper-2, --done-wash and --wash) */
+  --done-lit:#2b6131;     /* the same on the hint's / Walkthrough step's line (≥4.5:1 on --wash-strong) */
   --done-wash:#e1ebd3;    /* "Finished clues: Green": the whole clue strip of a line that matches its clue */
   --blossom:#fbe3ea; --blossom-edge:#e79ab0; --blossom-core:#b84a6e; --branch:#3b302a; --fibre:#6b5638; /* decor */
   --scrim:rgba(46,36,26,.32);
@@ -115,7 +117,7 @@
     --grid:#3a3845; --grid-bold:#6b6578;
     --sakura:#f0a8bc; --sakura-ink:#f3b9c9; --hanko:#e2513f; --on-hanko:#fff3ea; --cross:#8a8296;
     --wash:#413540; --wash-strong:#5a4551; --flash:#c2386a; --cross-lit:#aba2b6; --count-on-fill:#2b2733; --count-ink:#a8c4e6;
-    --gold:#e2bd62; --gold-soft:#463b22; --star:#e8c46a; --tag:#2c2a36; --tag-edge:#55506a; --done:#a6d495; --done-wash:#263529;
+    --gold:#e2bd62; --gold-soft:#463b22; --on-gold:#201f28; --star:#e8c46a; --tag:#2c2a36; --tag-edge:#55506a; --done:#6db352; --done-lit:#a6d495; --done-wash:#263529;
     --blossom:#f6d5df; --blossom-edge:#d9879f; --blossom-core:#9e3d5c; --branch:#bdb3a6; --fibre:#cfc8e8;
     --scrim:rgba(4,4,10,.60);
     --shadow-1:0 1px 1px rgba(0,0,0,.30),0 2px 8px -2px rgba(0,0,0,.36);
@@ -131,7 +133,7 @@
   --grid:#3a3845; --grid-bold:#6b6578;
   --sakura:#f0a8bc; --sakura-ink:#f3b9c9; --hanko:#e2513f; --on-hanko:#fff3ea; --cross:#8a8296;
   --wash:#413540; --wash-strong:#5a4551; --flash:#c2386a; --cross-lit:#aba2b6; --count-on-fill:#2b2733; --count-ink:#a8c4e6;
-  --gold:#e2bd62; --gold-soft:#463b22; --star:#e8c46a; --tag:#2c2a36; --tag-edge:#55506a; --done:#a6d495; --done-wash:#263529;
+  --gold:#e2bd62; --gold-soft:#463b22; --on-gold:#201f28; --star:#e8c46a; --tag:#2c2a36; --tag-edge:#55506a; --done:#6db352; --done-lit:#a6d495; --done-wash:#263529;
   --blossom:#f6d5df; --blossom-edge:#d9879f; --blossom-core:#9e3d5c; --branch:#bdb3a6; --fibre:#cfc8e8;
   --scrim:rgba(4,4,10,.60);
   --shadow-1:0 1px 1px rgba(0,0,0,.30),0 2px 8px -2px rgba(0,0,0,.36);
@@ -237,7 +239,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 .g-sub{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-top:18px}
 .stat{font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-body);color:var(--ink-soft);margin-right:8px}
 .stat b{color:var(--ink);font-weight:var(--w-strong)}
-.continue{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:8px 16px 8px 11px;border-radius:var(--radius-pill);
+.continue{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 11px;border-radius:var(--radius-pill);
   border:1px solid var(--grid);background:var(--paper-2);box-shadow:var(--shadow-1);font-family:var(--font-label);font-weight:var(--w-label);
   font-size:var(--fs-ui);cursor:pointer;color:var(--ink);max-width:100%}
 .continue .ct-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -272,18 +274,24 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 .c-tag::before{content:"";position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;
   background:var(--paper-3);box-shadow:inset 0 0 0 1px var(--tag-edge)}
 .c-tag .ico{width:13px;height:13px;color:var(--star);stroke-width:1.3}
-.c-tag.earned{background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 45%,var(--gold-soft))} /* the number stays --ink: small text needs the contrast */
-.c-tag.earned .ico{color:var(--gold)}
+/* earned: a solid gold tag (the stars of a solve), clearly unlike the paper tag of a reward still to win */
+.c-tag.earned{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+.c-tag.earned .ico{color:var(--on-gold)}
+.c-tag.earned::before{background:var(--paper-2);box-shadow:none}
 .stat-stars{display:inline-flex;align-items:center;gap:4px}
 .stat-stars .ico{width:17px;height:17px;color:var(--star);stroke-width:1.3}
-/* All / In progress / Solved (a radio group styled like the Settings segmented control) */
-.g-filter{position:relative;z-index:1;max-width:var(--filter-max);margin-top:22px}
+/* the Continue chip, then All / In progress / Solved (a radio group styled like the Settings segmented control) */
+.g-bar{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:22px 20px;margin-top:14px}
+.g-filter{flex:1 1 100%;max-width:var(--filter-max)}
 .g-filter .seg{margin-top:0}
-.seg .n{margin-left:1px;font-weight:var(--w-strong);font-variant-numeric:tabular-nums;color:var(--ink-soft)}
-.g-filter+#gallery-list>.cat{margin-top:26px} /* the first pack in view sits a little closer to the filter */
-.g-filter+#gallery-list>.cat:not([hidden])~.cat{margin-top:34px}
+.seg .n{margin-left:1px;font-weight:var(--w-strong);font-variant-numeric:tabular-nums;color:inherit}
+.g-bar+#gallery-list>.cat{margin-top:26px} /* the first pack in view sits a little closer to the filter */
+.g-bar+#gallery-list>.cat:not([hidden])~.cat{margin-top:34px}
+@media (min-width:900px){
+  .g-filter{flex:0 1 var(--filter-max)}
+}
 .g-none{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:30px 0 8px}
-.g-none p{max-width:46ch;font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-card);color:var(--ink-soft)}
+.g-none p{max-width:52ch;font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-card);color:var(--ink-soft);text-wrap:pretty}
 .empty{padding:40px 0;color:var(--ink-soft);font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-card)}
 .g-foot{position:relative;z-index:1;margin-top:auto;padding-top:42px}
 .g-foot-in{padding-top:14px;border-top:1px solid var(--grid);display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
@@ -294,14 +302,19 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   .g-head{min-height:0}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card{padding:8px 8px 10px}
+  .c-tag{top:-4px} /* up into the card's edge, so it stays in the thumbnail's margin and never covers the picture */
   .cat{margin-top:28px}
   .g-foot small{margin-left:0}
   .g-sub{gap:2px}
   .g-sub .btn.ghost{padding-left:8px;padding-right:8px}
   .stat{margin-right:2px}
-  .g-filter{max-width:none;margin-top:16px}
-  .g-filter+#gallery-list>.cat{margin-top:22px}
-  .g-filter+#gallery-list>.cat:not([hidden])~.cat{margin-top:28px}
+  .g-bar{row-gap:16px}
+  .g-filter{max-width:none}
+  .g-bar+#gallery-list>.cat{margin-top:22px}
+  .g-bar+#gallery-list>.cat:not([hidden])~.cat{margin-top:28px}
+  /* the fullscreen toggle moves up beside the brand, so a three-digit stars total keeps the stats and buttons on one line */
+  .g-sub [data-act="fullscreen"]{position:absolute;top:0;right:-8px}
+  .cat-count .cc-w{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* ("2 of 5" fits beside the pack's name) */
 }
 
 /* ===================== game ===================== */
@@ -385,23 +398,28 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 .wc-count{display:inline-grid;justify-items:end}
 .wc-count>*{grid-area:1/1}
 .wc-count .final{visibility:hidden}
-.wc-bonus{font-family:var(--font-label);font-weight:var(--w-strong);font-size:var(--fs-small);color:var(--gold);animation:rise .3s ease both}
-.wc-note{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-small);color:var(--ink-soft)}
+.wc-note{font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-small);color:var(--ink-soft);text-wrap:balance}
+.wc-note-n{display:inline-flex;align-items:center;gap:2px;vertical-align:-2px;color:var(--ink)}
+.wc-note-n b{font-weight:var(--w-strong)}
 .wc-note .ico{width:15px;height:15px;color:var(--star);stroke-width:1.3}
 .clean-badge{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:var(--radius-pill);background:var(--gold-soft);
-  color:var(--gold);font-family:var(--font-label);font-weight:var(--w-strong);font-size:var(--fs-small)}
+  color:var(--gold);font-family:var(--font-label);font-weight:var(--w-strong);font-size:var(--fs-small);font-variant-numeric:tabular-nums}
 .clean-badge .hanko{width:22px;height:22px;font-size:14px;border-radius:5px;background:var(--gold);color:var(--paper-2)}
+/* "· +12 ★": the first solve's no-hints bonus. It keeps its room while the stars count up (.wait), then fades in */
+.wc-bonus{display:inline-flex;align-items:center;gap:3px;animation:fade .3s ease both}
+.wc-bonus.wait{visibility:hidden;animation:none}
+.wc-bonus>span[aria-hidden]{margin-right:2px}
+.wc-bonus b{font-weight:inherit}
+.wc-bonus .ico{width:14px;height:14px;color:var(--gold);stroke-width:1.3}
 .wc-actions{display:flex;flex-direction:column;gap:7px;width:100%;margin-top:6px}
 .wc-actions .btn{width:100%}
 .wc-row{display:flex;flex-wrap:wrap;gap:7px}
-.wc-row>*{flex:1 1 0;min-width:0}
+.wc-row>*{flex:1 1 0;min-width:max-content} /* side by side while both labels fit, else one per line: never clipped */
 .wc-row .confirm-slot{display:flex}
 .wc-row .confirm-slot>.btn{flex:1}
-.wc-row .confirm-slot[data-asking]{flex:1 1 100%}
+.wc-row .confirm-slot[data-asking]{flex:1 1 100%;min-width:0}
 .wc-row .confirm{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;text-align:center}
 .wc-row .confirm>span{grid-column:1/-1}
-.wc-support{font-size:var(--fs-tiny);color:var(--ink-soft)}
-.wc-support a{color:var(--sakura-ink);text-underline-offset:3px}
 
 /* bottom bar (narrow screens and phones) */
 .bbar{display:none}
@@ -454,6 +472,9 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   .wc-actions{flex-direction:row;flex-wrap:wrap;margin-top:0}
   .wc-actions>.btn,.wc-row{flex:1 1 0;min-width:0}
   .wc-actions .btn{min-height:38px;padding:6px 10px}
+  /* a re-opened solved puzzle: its four buttons share the one line (no icons), so the picture keeps its height */
+  .wc-row{display:contents}
+  .wc-actions .btn .ico{display:none}
   /* the tools become a side rail on the right, so the board keeps the full height */
   #screen-game{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
   #screen-game>.topbar{grid-column:1;grid-row:1}
@@ -473,14 +494,20 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 /* ===================== sheets ===================== */
 .overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--scrim);
   animation:fade .18s ease both}
-.panel{position:relative;width:100%;max-width:470px;max-height:min(calc(100% - 8px),760px);overflow:auto;padding:20px 22px 22px;border-radius:var(--radius-l);
-  background:var(--paper-2);box-shadow:var(--shadow-2);animation:rise .22s ease both;overscroll-behavior:contain}
+.panel{--pad-t:20px;--pad-x:22px;--pad-b:22px;position:relative;width:100%;max-width:470px;max-height:min(calc(100% - 8px),760px);overflow:auto;
+  padding:var(--pad-t) var(--pad-x) var(--pad-b);border-radius:var(--radius-l);background:var(--paper-2);box-shadow:var(--shadow-2);animation:rise .22s ease both;
+  overscroll-behavior:contain}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .panel-head h3{font-family:var(--font-display);font-weight:var(--w-display);font-size:var(--fs-h2)}
+/* more below: while a sheet can still scroll down, a soft fade sits on its bottom edge (the script sets data-more),
+   since overlay scrollbars (phones, macOS) give no hint that there is more */
+.panel::after{content:"";position:sticky;z-index:2;display:block;bottom:calc(-1 * var(--pad-b));height:44px;margin:-44px calc(-1 * var(--pad-x)) 0;
+  background:linear-gradient(to bottom,transparent,var(--paper-2) 80%);pointer-events:none;opacity:0;transition:opacity .2s}
+.panel[data-more]::after{opacity:1}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @media (max-width:560px){
   .overlay{align-items:flex-end;padding:0}
-  .panel{max-width:none;max-height:90%;border-radius:var(--radius-l) var(--radius-l) 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+  .panel{--pad-t:16px;--pad-x:18px;--pad-b:calc(18px + env(safe-area-inset-bottom,0px));max-width:none;max-height:90%;border-radius:var(--radius-l) var(--radius-l) 0 0}
 }
 .switch{position:relative;display:flex;align-items:flex-start;gap:14px;padding:11px 0;border-bottom:1px solid var(--grid);cursor:pointer}
 .switch:last-of-type{border-bottom:0}
@@ -494,11 +521,25 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 .seg{display:flex;gap:0;margin-top:8px;padding:3px;border-radius:12px;background:var(--paper-3)}
 .seg label{flex:1;position:relative;cursor:pointer}
 .seg input{position:absolute;opacity:0;width:1px;height:1px}
-.seg span{display:block;padding:7px 6px;border-radius:9px;text-align:center;font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-small);color:var(--ink-soft)}
-.seg input:checked+span{background:var(--paper-2);color:var(--ink);box-shadow:var(--shadow-1)}
+.seg span{display:block;padding:7px 6px;border-radius:9px;text-align:center;font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-small);
+  color:color-mix(in srgb,var(--ink-soft) 72%,var(--ink))} /* (≥4.5:1 on the --paper-3 track) */
+/* the choice: an ink chip, unmistakable against the track in both themes */
+.seg input:checked+span{background:var(--ink);color:var(--paper-2);box-shadow:var(--shadow-1)}
 .seg input:focus-visible+span{outline:2px solid var(--sakura-ink);outline-offset:1px}
 .set-label{margin-top:16px;font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-small);color:var(--ink-soft)}
-.set-note{margin-top:6px;font-size:var(--fs-tiny);line-height:1.4;color:var(--ink-soft)}
+.set-note{margin-top:6px;font-size:var(--fs-tiny);line-height:1.4;color:var(--ink-soft);text-wrap:pretty}
+/* Settings: three groups (Board, Sound, Look). Where the sheet is wide enough they sit in two columns, so every control
+   is in view without scrolling down to 960×640 */
+.set-h{margin:18px 0 2px;font-family:var(--font-label);font-weight:var(--w-strong);font-size:var(--fs-micro);letter-spacing:.8px;text-transform:uppercase;
+  color:var(--ink-soft)}
+.set-cols>.set-group:first-child .set-h{margin-top:2px}
+.set-h+.set-label{margin-top:8px}
+.switch small{text-wrap:pretty}
+@media (min-width:720px){
+  .panel.settings{max-width:820px}
+  .set-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:start}
+  .set-side>.set-group:first-child .set-h{margin-top:2px}
+}
 .more-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .more-grid .full{grid-column:1/-1}
 .more-grid .confirm-slot{display:flex}
@@ -583,11 +624,20 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 
 /* ===================== techniques (lessons): one card per EdokuCore technique ===================== */
 .panel.wide{max-width:var(--sheet-wide)}
-/* a long sheet keeps its title and Close in view (the head sticks to the panel's top edge, over its padding) */
-.lessons .panel-head{position:sticky;top:-20px;z-index:2;margin:-20px -22px 8px;padding:20px 22px 8px;background:var(--paper-2)}
-.lsn-intro{font-size:var(--fs-ui);color:var(--ink-soft)}
-.lsn-toc{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 2px}
+/* a long sheet keeps its title, Close and the chips that jump to each technique in view (the head sticks to the panel's
+   top edge, over its padding) */
+.lessons .panel-head{position:sticky;top:calc(-1 * var(--pad-t));z-index:3;display:block;margin:calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) 10px;
+  padding:var(--pad-t) var(--pad-x) 10px;background:var(--paper-2);border-bottom:1px solid var(--grid)}
+.lsn-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lsn-intro{font-size:var(--fs-ui);color:var(--ink-soft);text-wrap:pretty}
+.lsn-toc{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .lsn-chip{font-size:var(--fs-tiny);padding:3px 9px}
+/* phones and short screens: the chips are one row that scrolls sideways (fading out on the right while more follow) */
+@media (max-width:560px), (max-height:560px){
+  .lsn-toc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px calc(-1 * var(--pad-x)) 0;padding:0 var(--pad-x) 2px}
+  .lsn-toc::-webkit-scrollbar{display:none}
+  .lsn-toc[data-more]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent)}
+}
 .lesson{margin-top:14px;padding:14px 16px 14px;border:1px solid var(--grid);border-radius:var(--radius);background:var(--paper);scroll-margin-top:12px;
   transition:border-color .2s,box-shadow .2s}
 .lesson[aria-current="true"]{border-color:var(--sakura-ink);box-shadow:0 0 0 1px var(--sakura-ink)}
@@ -615,14 +665,13 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 .lsn-grid b,.lsn-grid u{grid-row:2}
 .lsn-grid b{padding-top:2px;text-align:center;font-family:var(--font-label);font-weight:var(--w-label);font-size:var(--fs-micro);
   line-height:1.3;color:var(--ink-soft);font-variant-numeric:tabular-nums}
-.lsn-play{flex:none}
+.lsn-play{flex:none;min-width:8.6em} /* "Show me" and "Show again" take the same room */
 .lsn-say{display:flex;flex-direction:column;gap:3px;padding:2px 0 2px 12px;border-left:3px solid var(--sakura)}
 .lsn-say small{font-family:var(--font-label);font-weight:var(--w-strong);font-size:var(--fs-tiny);color:var(--sakura-ink)}
 .lsn-text{font-size:var(--fs-ui);line-height:1.45;user-select:text;-webkit-user-select:text}
 .lsn-foot{margin-top:16px;font-size:var(--fs-tiny);color:var(--ink-soft)}
 .help-learn{margin:12px 0 4px}
 @media (max-width:560px){
-  .lessons .panel-head{top:-16px;margin:-16px -18px 8px;padding:16px 18px 8px}
   .lesson{padding:12px 12px 12px}
   .lsn-fig{gap:10px}
   .lsn-grid{flex-basis:100%}
@@ -728,16 +777,19 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
           <button class="btn ghost icon" type="button" data-act="settings" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
           <button class="btn ghost icon" type="button" data-act="fullscreen" aria-label="Fullscreen" hidden><svg class="ico" aria-hidden="true"><use href="#i-fs"/></svg></button>
         </div>
+      </header>
+      <!-- the Continue chip and the filter: one row on wide screens (so the first cards stay in view at 960×640), stacked on phones -->
+      <div class="g-bar">
         <button class="continue" type="button" id="continue" data-act="open" hidden>
           <svg class="ico" aria-hidden="true"><use href="#i-next"/></svg>
           <span class="ct-t"></span><span class="ct-p"></span>
         </button>
-      </header>
-      <div class="g-filter" id="g-filter" hidden>
-        <div class="seg" role="radiogroup" aria-label="Show puzzles">
-          <label><input type="radio" name="gallery-filter" value="all" data-set="filter"><span>All <b class="n" data-count="all">0</b></span></label>
-          <label><input type="radio" name="gallery-filter" value="progress" data-set="filter"><span>In progress <b class="n" data-count="progress">0</b></span></label>
-          <label><input type="radio" name="gallery-filter" value="solved" data-set="filter"><span>Solved <b class="n" data-count="solved">0</b></span></label>
+        <div class="g-filter" id="g-filter" hidden>
+          <div class="seg" role="radiogroup" aria-label="Show puzzles">
+            <label><input type="radio" name="gallery-filter" value="all" data-set="filter"><span>All <b class="n" data-count="all">0</b></span></label>
+            <label><input type="radio" name="gallery-filter" value="progress" data-set="filter"><span>In progress <b class="n" data-count="progress">0</b></span></label>
+            <label><input type="radio" name="gallery-filter" value="solved" data-set="filter"><span>Solved <b class="n" data-count="solved">0</b></span></label>
+          </div>
         </div>
       </div>
       <main id="gallery-list"></main>
@@ -749,7 +801,6 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         <div class="g-foot-in">
           <button class="link" type="button" data-act="solver">Solver: walk through any puzzle</button>
           <button class="link" type="button" data-act="lessons">Techniques: learn to solve</button>
-          <a class="link support-link" href="#" target="_blank" rel="noopener" hidden>Support Edoku</a>
           <small>Every puzzle has one solution, reachable by logic alone.</small>
         </div>
       </footer>
@@ -830,9 +881,9 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
           <div id="wc-hints-box"><dt>Hints</dt><dd id="wc-hints">0</dd></div>
           <div class="wc-stars" id="wc-stars-box"><dt>Stars</dt><dd><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span class="wc-count"><span id="wc-stars">0</span><span class="final" id="wc-stars-final" aria-hidden="true">0</span></span></dd></div>
         </dl>
-        <p class="wc-bonus" id="wc-bonus" hidden></p>
-        <p class="wc-note" id="wc-stars-note" hidden><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span></span></p>
-        <span class="clean-badge" id="wc-clean" hidden><span class="hanko" aria-hidden="true">完</span>No hints</span>
+        <p class="wc-note" id="wc-stars-note" hidden>You earned <span class="wc-note-n"><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><b id="wc-note-n">0</b><span class="sr"> stars</span></span> on your first solve.</p>
+        <!-- the no-hints bonus of a first solve sits in the badge: reserved from the start (.wait), shown once the base is counted -->
+        <span class="clean-badge" id="wc-clean" hidden><span class="hanko" aria-hidden="true">完</span>No hints<span class="wc-bonus" id="wc-bonus" hidden><span aria-hidden="true">·</span><b>+<span id="wc-bonus-n">0</span></b><svg class="ico" aria-hidden="true"><use href="#i-star"/></svg><span class="sr"> bonus stars</span></span></span>
         <div class="wc-actions">
           <button class="btn primary" type="button" data-act="next" id="wc-next"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg>Next puzzle</button>
           <!-- "How it's solved" opens the step-by-step Walkthrough (Replay.open) -->
@@ -842,7 +893,6 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
             <button class="btn" type="button" data-act="gallery" id="wc-all"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg>All puzzles</button>
           </div>
         </div>
-        <p class="wc-support" id="wc-support" hidden>Enjoying Edoku? <a class="support-link" href="#" target="_blank" rel="noopener">Support it</a></p>
       </aside>
     </div>
 
@@ -934,27 +984,41 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
 
   <!-- ======================= Sheets ======================= -->
   <div class="overlay" id="sheet-settings" data-sheet="settings" hidden>
-    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="set-title">
+    <div class="panel settings" role="dialog" aria-modal="true" aria-labelledby="set-title">
       <div class="panel-head"><h3 id="set-title">Settings</h3>
         <button class="btn ghost icon" type="button" data-act="close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-cross"/></svg></button></div>
-      <label class="switch"><input type="checkbox" data-set="highlight"><span class="sw" aria-hidden="true"></span><span>Highlight row &amp; column<small>A soft wash follows the cell under your pointer.</small></span></label>
-      <label class="switch"><input type="checkbox" data-set="counter"><span class="sw" aria-hidden="true"></span><span>Cell counter<small>Counts the filled or empty cells in a run under your pointer, or along the line you paint.</small></span></label>
-      <label class="switch"><input type="checkbox" data-set="errors"><span class="sw" aria-hidden="true"></span><span>Highlight line mistakes<small>A line's numbers turn pink when its cells can no longer match the clue.</small></span></label>
-      <label class="switch"><input type="checkbox" data-set="autocross"><span class="sw" aria-hidden="true"></span><span>Auto-cross<small>Crosses both ends of a block once it is as long as the biggest number in its line, and the rest of a line once the line matches its clue.</small></span></label>
-      <label class="switch"><input type="checkbox" data-set="tapcross"><span class="sw" aria-hidden="true"></span><span>Tap again to cross<small>With Fill, tapping a filled cell crosses it and tapping a cross clears it. Drags work as before.</small></span></label>
-      <label class="switch"><input type="checkbox" data-set="sound"><span class="sw" aria-hidden="true"></span><span>Sound<small>A tiny brush tick when you paint.</small></span></label>
-      <label class="switch"><input type="checkbox" data-set="ambient"><span class="sw" aria-hidden="true"></span><span>Ambient sound<small>A quiet breeze with a wind chime now and then.</small></span></label>
-      <div class="set-label" id="clues-l">Finished clues</div>
-      <div class="seg" role="radiogroup" aria-labelledby="clues-l" aria-describedby="clues-note">
-        <label><input type="radio" name="clues" value="fade" data-set="clues"><span>Fade</span></label>
-        <label><input type="radio" name="clues" value="green" data-set="clues"><span>Green</span></label>
-      </div>
-      <p class="set-note" id="clues-note">Green also tints the clue strip of a line that matches its clue.</p>
-      <div class="set-label" id="theme-l">Appearance</div>
-      <div class="seg" role="radiogroup" aria-labelledby="theme-l">
-        <label><input type="radio" name="theme" value="auto" data-set="theme"><span>Auto</span></label>
-        <label><input type="radio" name="theme" value="light" data-set="theme"><span>Light</span></label>
-        <label><input type="radio" name="theme" value="dark" data-set="theme"><span>Dark</span></label>
+      <!-- three groups: one column on phones, two side by side on wider screens (Board | Sound and Look) -->
+      <div class="set-cols">
+        <div class="set-group" role="group" aria-labelledby="set-g-board">
+          <h4 class="set-h" id="set-g-board">Board</h4>
+          <label class="switch"><input type="checkbox" data-set="highlight"><span class="sw" aria-hidden="true"></span><span>Highlight row &amp; column<small>A soft wash follows the cell under your pointer.</small></span></label>
+          <label class="switch"><input type="checkbox" data-set="counter"><span class="sw" aria-hidden="true"></span><span>Cell counter<small>Counts the filled or empty cells in a run under your pointer, or along the line you paint.</small></span></label>
+          <label class="switch"><input type="checkbox" data-set="errors"><span class="sw" aria-hidden="true"></span><span>Highlight line mistakes<small>A line's numbers turn pink when its cells can no longer match the clue.</small></span></label>
+          <label class="switch"><input type="checkbox" data-set="autocross"><span class="sw" aria-hidden="true"></span><span>Auto-cross<small>Crosses both ends of a block once it is as long as the biggest number in its line, and the rest of a line once the line matches its clue.</small></span></label>
+          <label class="switch"><input type="checkbox" data-set="tapcross"><span class="sw" aria-hidden="true"></span><span>Tap again to cross<small>With Fill, tapping a filled cell crosses it and tapping a cross clears it. Dragging still paints a line.</small></span></label>
+        </div>
+        <div class="set-side">
+          <div class="set-group" role="group" aria-labelledby="set-g-sound">
+            <h4 class="set-h" id="set-g-sound">Sound</h4>
+            <label class="switch"><input type="checkbox" data-set="sound"><span class="sw" aria-hidden="true"></span><span>Sound<small>A tiny brush tick when you paint.</small></span></label>
+            <label class="switch"><input type="checkbox" data-set="ambient"><span class="sw" aria-hidden="true"></span><span>Ambient sound<small>A quiet breeze with a wind chime now and then.</small></span></label>
+          </div>
+          <div class="set-group" role="group" aria-labelledby="set-g-look">
+            <h4 class="set-h" id="set-g-look">Look</h4>
+            <div class="set-label" id="clues-l">Finished clues</div>
+            <div class="seg" role="radiogroup" aria-labelledby="clues-l" aria-describedby="clues-note">
+              <label><input type="radio" name="clues" value="fade" data-set="clues"><span>Fade</span></label>
+              <label><input type="radio" name="clues" value="green" data-set="clues"><span>Green</span></label>
+            </div>
+            <p class="set-note" id="clues-note">Finished numbers fade, or turn green. Green also tints the clues of a finished line.</p>
+            <div class="set-label" id="theme-l">Appearance</div>
+            <div class="seg" role="radiogroup" aria-labelledby="theme-l">
+              <label><input type="radio" name="theme" value="auto" data-set="theme"><span>Auto</span></label>
+              <label><input type="radio" name="theme" value="light" data-set="theme"><span>Light</span></label>
+              <label><input type="radio" name="theme" value="dark" data-set="theme"><span>Dark</span></label>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1008,6 +1072,8 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       <p>The overlap again, but crosses and filled cells already in the line stop a block early. The cells it covers at both of its limits are filled.</p>
       <p>Every technique Edoku uses, each with an animated example row:</p>
       <button class="btn help-learn" type="button" data-act="lessons"><svg class="ico" aria-hidden="true"><use href="#i-steps"/></svg>Learn the techniques</button>
+      <h4>Stars</h4>
+      <p>Each puzzle's tag shows the stars it is worth. Solve it without a hint for a 25% bonus. Stars are earned once, on the first solve, and the tag turns gold. They simply measure your progress.</p>
       <h4>No guessing</h4>
       <p>Every Edoku puzzle has exactly one solution, and you can reach it by reasoning alone. A hint shows the next logical step and explains it in plain words.</p>
       <p>Once a puzzle is solved, <b>How it's solved</b> replays every step of that reasoning. The <b>Solver</b> on the puzzles page does the same for any clues you type.</p>
@@ -1017,10 +1083,13 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   <!-- Techniques: one lesson per EdokuCore technique; the cards are built by the Lessons section of the script -->
   <div class="overlay" id="sheet-lessons" data-sheet="lessons" hidden>
     <div class="panel wide lessons" role="dialog" aria-modal="true" aria-labelledby="lsn-title">
-      <div class="panel-head"><h3 id="lsn-title">Techniques</h3>
-        <button class="btn ghost icon" type="button" data-act="close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-cross"/></svg></button></div>
-      <p class="lsn-intro">Every hint and every Walkthrough step uses one of these, easiest first. Each example is a single row with its clue: press <b>Show me</b> to see what the step settles. The words are the solver's own, exactly as a hint would say them.</p>
-      <nav class="lsn-toc" id="lsn-toc" aria-label="Jump to a technique"></nav>
+      <!-- the head stays in view while the sheet scrolls: the title, Close and the chips that jump to each technique -->
+      <div class="panel-head lsn-head-bar">
+        <div class="lsn-title-row"><h3 id="lsn-title">Techniques</h3>
+          <button class="btn ghost icon" type="button" data-act="close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-cross"/></svg></button></div>
+        <nav class="lsn-toc" id="lsn-toc" aria-label="Jump to a technique"></nav>
+      </div>
+      <p class="lsn-intro">Every hint and every Walkthrough step uses one of these, easiest first. Each example is one row: press <b>Show me</b> to see which cells the step decides. The text is exactly what a hint would say.</p>
       <div id="lsn-list"></div>
       <p class="lsn-foot">Cells are counted from the left. In a column a hint counts from the top.</p>
     </div>
@@ -1040,9 +1109,6 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
    ===================================================================== */
 (function () {
   'use strict';
-
-  // itch.io page for the optional "Support Edoku" links. While it is empty, the links stay hidden.
-  const ITCH_URL = '';
 
   const Core = window.EdokuCore || null;
   const doc = document, root = doc.documentElement;
@@ -1106,7 +1172,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     paper: '--paper', paper2: '--paper-2', paper3: '--paper-3', print: '--print', ink: '--ink', inkSoft: '--ink-soft',
     inkFaint: '--ink-faint', grid: '--grid', gridBold: '--grid-bold', sakura: '--sakura', sakuraInk: '--sakura-ink',
     wash: '--wash', washStrong: '--wash-strong', flash: '--flash', crossLit: '--cross-lit', countOnFill: '--count-on-fill', countInk: '--count-ink',
-    hanko: '--hanko', cross: '--cross', gold: '--gold', done: '--done', doneWash: '--done-wash', blossom: '--blossom', blossomEdge: '--blossom-edge',
+    hanko: '--hanko', cross: '--cross', gold: '--gold', done: '--done', doneLit: '--done-lit', doneWash: '--done-wash', blossom: '--blossom', blossomEdge: '--blossom-edge',
     blossomCore: '--blossom-core', branch: '--branch', fibre: '--fibre',
   };
   const Theme = {
@@ -1157,10 +1223,15 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (s == null) return def;
       try { return JSON.parse(s); } catch (e) { return def; }
     },
+    // → true when the value reached localStorage. When it did not (storage off, or full: on itch.io every game shares
+    // one origin), it is kept in memory for this session, so the game still reads back what it wrote.
     set(k, v) {
       let s;
-      try { s = JSON.stringify(v); } catch (e) { return; }
-      try { localStorage.setItem(PREFIX + k, s); this.mem.delete(k); } catch (e) { this.mem.set(k, s); }
+      try { s = JSON.stringify(v); } catch (e) { return false; }
+      return this.put(k, s);
+    },
+    put(k, s) {
+      try { localStorage.setItem(PREFIX + k, s); this.mem.delete(k); return true; } catch (e) { this.mem.set(k, s); return false; }
     },
     del(k) { try { localStorage.removeItem(PREFIX + k); this.mem.delete(k); } catch (e) { this.mem.set(k, null); } },
   };
@@ -1207,14 +1278,51 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     }
     return r;
   }
-  // hist: the encoded undo/redo history to keep with the record (encodeHistory), or none: the record is saved without it
+  // hist: the encoded undo/redo history to keep with the record (encodeHistory), or none: the record is saved without it.
+  // When the whole record does not fit in localStorage (another game on the shared origin may have filled it), the
+  // history gives way, never the board: the record is stored without it, then with the newest half of its strokes, a
+  // quarter, … (the first that fits stays), so after a reload the board is always the latest one. This session keeps
+  // the full record in memory (store.mem), so Undo still reaches every stroke until the page goes.
   function saveRecord(p, rec, hist) {
     const lim = (x, max) => Math.min(max, Math.max(0, Math.round(x) || 0));
     const out = Object.assign({ w: p.w, h: p.h }, rec,
       { ms: lim(rec.ms, MAX_MS), best: lim(rec.best, MAX_MS), hints: lim(rec.hints, MAX_COUNT), checks: lim(rec.checks, MAX_COUNT), stars: lim(rec.stars, MAX_STARS) });
     delete out.hist;
-    if (hist) out.hist = hist;
-    store.set('p.' + p.id, out);
+    keepAchieved(p, out);
+    const key = 'p.' + p.id;
+    if (!hist) { store.set(key, out); return; }
+    let full;
+    try { full = JSON.stringify(Object.assign({}, out, { hist })); } catch (e) { store.set(key, out); return; }
+    if (store.put(key, full)) { histFit.delete(key); return; }
+    if (store.set(key, out)) { // the board is stored; now as many of the newest strokes as fit
+      const total = hist.u.length + hist.r.length;
+      const put = k => { const h = trimHistory(hist, k); return !(h.u.length || h.r.length || h.a) || store.set(key, Object.assign({}, out, { hist: h })); };
+      // largest k in [0, total) that fits: lo fits (-1: only the bare board), hi does not. A stroke or two since the last
+      // save rarely changes the room, so try what fitted then first (and one more), else halve the range: ≤ 12 tries.
+      let lo = -1, hi = total, k = Math.min(total - 1, histFit.has(key) ? histFit.get(key) : total >> 1);
+      for (let tries = 0; tries < 12 && hi - lo > 1; tries++) {
+        if (put(k)) lo = k; else hi = k;
+        k = tries === 0 && lo === k ? k + 1 : (lo + hi + 1) >> 1;
+        if (k >= hi) k = (lo + hi + 1) >> 1;
+      }
+      histFit.set(key, Math.max(0, lo));
+    } // (else not even the bare board fits: the game runs from memory, as with storage off)
+    store.mem.set(key, full);
+  }
+  const histFit = new Map(); // record key → how many strokes fitted at the last save that had to trim its history
+
+  // Records are last-writer-wins: a second tab with the same puzzle open writes its own board over this one's. The board
+  // and the attempt (cells, ms, hints, done) may go to the newest writer, but what was achieved never goes back: a solve
+  // that another tab stored (solved, solvedWithoutHints, stars, best time) is kept in rec. Used by every save and by
+  // win(), so a tab that is behind can neither erase a solve nor earn its stars a second time.
+  function keepAchieved(p, rec) {
+    const cur = loadRecord(p);
+    if (!cur.solved) return rec;
+    rec.solved = true;
+    rec.solvedWithoutHints = !!rec.solvedWithoutHints || cur.solvedWithoutHints;
+    rec.stars = Math.max(Number(rec.stars) || 0, cur.stars);
+    rec.best = rec.best && cur.best ? Math.min(rec.best, cur.best) : rec.best || cur.best;
+    return rec;
   }
 
   // ----- stars -----
@@ -1284,6 +1392,12 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     }
     return { n, u: u.slice(du), r: r.slice(dr), a };
   }
+  // the encoded history with only its newest `keep` strokes: the oldest go first, as in encodeHistory (the bottom of the
+  // undo stack, then the far end of the redo stack)
+  function trimHistory(h, keep) {
+    const du = Math.max(0, h.u.length + h.r.length - keep), dr = Math.max(0, du - h.u.length);
+    return { n: h.n, u: h.u.slice(Math.min(du, h.u.length)), r: h.r.slice(dr), a: h.a };
+  }
   // the saved history of puzzle p for the board `grid` (as decoded from the same record) → {undo, redo, auto}.
   // Anything that does not fit the board is left out; it never throws.
   function loadHistory(p, grid) {
@@ -1336,15 +1450,14 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   function encodeCells(g) { const a = new Array(g.length); for (let i = 0; i < g.length; i++) a[i] = g[i] === 1 ? '#' : g[i] === 0 ? 'x' : '.'; return a.join(''); }
 
   /* ============================== model ============================== */
-  // Packs come from window.EDOKU_DATA (built by tools/build.py). `free:false` packs are for later
-  // (paid packs, shown locked) — v1 simply leaves them out.
+  // Packs come from window.EDOKU_DATA (built by tools/build.py). Every pack and every level is shown to everyone.
   const Model = {
     cats: [], list: [], byId: new Map(),
     init() {
       const data = window.EDOKU_DATA;
       const cats = data && Array.isArray(data.categories) ? data.categories : [];
       for (const cat of cats) {
-        if (!cat || cat.free === false) continue; // LATER: locked paid packs
+        if (!cat) continue;
         const ps = (Array.isArray(cat.puzzles) ? cat.puzzles : []).map(p => prepPuzzle(p, cat)).filter(Boolean);
         if (!ps.length) continue;
         this.cats.push({ id: String(cat.id || ''), title: String(cat.title || ''), subtitle: String(cat.subtitle || ''), puzzles: ps });
@@ -1879,12 +1992,13 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     // one number's look: error (--sakura-ink, dotted underline) > finished > open (--ink).
     // j < 0 is the "0" of an empty line: it reads as finished unless the line has a fill (an error).
     // Finished numbers follow "Finished clues": Fade = --ink-soft at full strength (≥3:1 even on --wash-strong), visibly
-    // lighter than --ink; Green = --done (≥4.5:1 on every strip background). key = the THEME colour's name (EdokuDebug).
-    clueStyle(st, j) {
+    // lighter than --ink; Green = --done (≥4.5:1 on --paper-2, --done-wash and --wash), or --done-lit on the hint's / step's
+    // --wash-strong strip (lit), so --done itself can stay a step darker than --ink. key = the THEME colour's name (EdokuDebug).
+    clueStyle(st, j, lit) {
       const T = Theme.T;
       const err = !!(st && st.error && this.showErrors && this.mode === 0);
       const done = this.mode !== 0 || j < 0 || !!(st && st.done[j]);
-      const key = err ? 'sakuraInk' : done ? (this.cluesLook === 'green' ? 'done' : 'inkSoft') : 'ink';
+      const key = err ? 'sakuraInk' : done ? (this.cluesLook === 'green' ? (lit ? 'doneLit' : 'done') : 'inkSoft') : 'ink';
       return { color: T[key], alpha: 1, err, key };
     }
     drawNum(ctx, text, cx, cy, maxW, sty) {
@@ -1908,29 +2022,28 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (this.cluesLook === 'green' && st && st.full) return 'doneWash';
       return 'paper2';
     }
-    stripBg(kind, idx) { return Theme.T[this.stripKey(kind, idx)]; }
     // how a line's clue strip is drawn now (tests): {strip: THEME colour name, numbers: [colour name per number], full}
     clueLook(kind, idx) {
-      const clue = (kind === 'row' ? this.m.rows : this.m.cols)[idx], st = this.status[kind][idx];
-      return { strip: this.stripKey(kind, idx), numbers: clue.length ? clue.map((_, j) => this.clueStyle(st, j).key) : [this.clueStyle(st, -1).key], full: !!(st && st.full) };
+      const clue = (kind === 'row' ? this.m.rows : this.m.cols)[idx], st = this.status[kind][idx], strip = this.stripKey(kind, idx), lit = strip === 'washStrong';
+      return { strip, numbers: clue.length ? clue.map((_, j) => this.clueStyle(st, j, lit).key) : [this.clueStyle(st, -1, lit).key], full: !!(st && st.full) };
     }
     drawColClue(ctx, c) {
-      const M = this.M, x = this.cx0[c], w = this.cx1[c] - x, bg = this.stripBg('col', c);
-      ctx.fillStyle = bg; ctx.fillRect(x, 0, w, M.colH);
+      const M = this.M, x = this.cx0[c], w = this.cx1[c] - x, sk = this.stripKey('col', c), lit = sk === 'washStrong';
+      ctx.fillStyle = Theme.T[sk]; ctx.fillRect(x, 0, w, M.colH);
       const clue = this.m.cols[c], st = this.status.col[c], k = clue.length;
       ctx.font = M.font; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       const cx = x + w / 2, base = M.colH - M.padB;
-      if (!k) { this.drawNum(ctx, '0', cx, base - M.slotH / 2, w - 2, this.clueStyle(st, -1)); return; }
-      for (let j = 0; j < k; j++) this.drawNum(ctx, String(clue[j]), cx, base - (k - j - 0.5) * M.slotH, w - 2, this.clueStyle(st, j));
+      if (!k) { this.drawNum(ctx, '0', cx, base - M.slotH / 2, w - 2, this.clueStyle(st, -1, lit)); return; }
+      for (let j = 0; j < k; j++) this.drawNum(ctx, String(clue[j]), cx, base - (k - j - 0.5) * M.slotH, w - 2, this.clueStyle(st, j, lit));
     }
     drawRowClue(ctx, r) {
-      const M = this.M, y = this.cy0[r], h = this.cy1[r] - y, bg = this.stripBg('row', r);
-      ctx.fillStyle = bg; ctx.fillRect(0, y, M.rowW, h);
+      const M = this.M, y = this.cy0[r], h = this.cy1[r] - y, sk = this.stripKey('row', r), lit = sk === 'washStrong';
+      ctx.fillStyle = Theme.T[sk]; ctx.fillRect(0, y, M.rowW, h);
       const clue = this.m.rows[r], st = this.status.row[r], k = clue.length;
       ctx.font = M.font; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       const cy = y + h / 2, right = M.rowW - M.padB;
-      if (!k) { this.drawNum(ctx, '0', right - M.slotW / 2, cy, M.slotW, this.clueStyle(st, -1)); return; }
-      for (let j = 0; j < k; j++) this.drawNum(ctx, String(clue[j]), right - (k - j - 0.5) * M.slotW, cy, M.slotW - 2, this.clueStyle(st, j));
+      if (!k) { this.drawNum(ctx, '0', right - M.slotW / 2, cy, M.slotW, this.clueStyle(st, -1, lit)); return; }
+      for (let j = 0; j < k; j++) this.drawNum(ctx, String(clue[j]), right - (k - j - 0.5) * M.slotW, cy, M.slotW - 2, this.clueStyle(st, j, lit));
     }
     drawCorner() {
       const cv = this.cCorner, ctx = cv.getContext('2d'), T = Theme.T, M = this.M, { W, H } = this.m;
@@ -2018,7 +2131,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     const pad = Math.round(N * 0.09), k = Math.min((N - 2 * pad) / p.w, (N - 2 * pad) / p.h);
     const bw = Math.round(k * p.w), bh = Math.round(k * p.h), ox = Math.round((N - bw) / 2), oy = Math.round((N - bh) / 2);
     const X = c => ox + Math.round(c * k), Y = r => oy + Math.round(r * k);
-    const solvedLook = rec.done || (rec.solved && rec.cells.indexOf('#') < 0);
+    const solvedLook = showsSolved(rec);
     ctx.fillStyle = solvedLook ? T.print : T.paper2;
     ctx.fillRect(ox, oy, bw, bh);
     if (solvedLook) {
@@ -2038,7 +2151,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (g && g.indexOf('#') >= 0) {
         ctx.fillStyle = T.ink;
         for (let i = 0; i < g.length; i++) if (g.charCodeAt(i) === 35) { const r = (i / p.w) | 0, c = i % p.w; ctx.fillRect(X(c), Y(r), X(c + 1) - X(c), Y(r + 1) - Y(r)); }
-      } else {
+      } else if (!rec.solved) { // (a solved puzzle started again with crosses only: the empty grid, no "?")
         ctx.fillStyle = T.inkFaint; ctx.globalAlpha = 0.55;
         ctx.font = `600 ${Math.round(N * 0.42)}px ${T.fontDisplay}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('?', N / 2, N / 2 + N * 0.02); ctx.globalAlpha = 1;
@@ -2423,11 +2536,13 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (this.g) return;
       if (gesture) this.start(); else this.state = 'waiting';
     },
-    // any user gesture (pointer, key, click): start once the setting is on, or let a context created early resume
+    // any user gesture (pointer, key, click): start once the setting is on, or resume a context that is not running
+    // while it should play: created early, or stopped from outside ('suspended', or iOS's 'interrupted' by a call)
     gesture() {
       if (!S.ambient) return;
       if (!this.g) { if (this.state === 'waiting') this.start(); return; }
-      if (this.state === 'playing' && this.g.ctx.state === 'suspended') this.g.ctx.resume().catch(() => {});
+      const cs = this.g.ctx.state;
+      if (this.state === 'playing' && cs !== 'running' && cs !== 'closed') this.g.ctx.resume().catch(() => {});
     },
     start() {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -2452,11 +2567,14 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(to, t + d);
       } catch (e) { /* ignore */ }
     },
-    // rare, randomised chimes: a cluster every 8 to 22 s while playing
+    // rare, randomised chimes: a cluster every 8 to 22 s while playing. While the context is not running (suspended or
+    // interrupted from outside: a call, another app's audio) its clock stands still, so a chime would only queue up and
+    // ring together with the others when it resumes: skip it and look again a little later.
     chimeLater(g, ms) {
       clearTimeout(g.timer);
       g.timer = setTimeout(() => {
         if (this.g !== g || this.state !== 'playing') return;
+        if (g.ctx.state !== 'running') { this.chimeLater(g, 3000 + Math.random() * 5000); return; }
         try { g.chime(g.ctx.currentTime + 0.05); this.chimes++; } catch (e) { /* ignore */ }
         this.chimeLater(g, 8000 + Math.random() * 14000);
       }, ms);
@@ -2551,10 +2669,22 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     render() { const e = $('#g-timer'); if (e) e.textContent = fmtTime(this.elapsed()); },
   };
 
+  // The board as the undo history knows it. A stroke still being painted (a mouse button, a finger or a key held
+  // down) is not an undo step yet, so a save leaves its cells out: the saved board and the saved history always agree.
+  // The stroke joins both once it ends; a reload in the middle of it drops it, like a cancelled stroke.
+  function committedGrid() {
+    const open = [Input.stroke, Input.kStroke].filter(Boolean);
+    if (!open.length) return G.grid;
+    const g = Int8Array.from(G.grid);
+    open.sort((a, b) => b.seq - a.seq); // newest first, so on a cell both touched the older stroke's "before" wins
+    for (const s of open) for (const [i, o] of s.orig) g[i] = o;
+    return g;
+  }
   function saveNow() {
     clearTimeout(G.saveT); G.saveT = 0;
     if (!G.p || !G.rec) return;
-    G.rec.cells = encodeCells(G.grid);
+    keepAchieved(G.p, G.rec); // (another tab's solve, so this tab knows it too)
+    G.rec.cells = encodeCells(committedGrid());
     const r = Object.assign({}, G.rec, { ms: Math.round(Timer.elapsed()) });
     let hist = null;
     try { hist = encodeHistory(); } catch (e) { hist = null; } // the board is what matters; history is a bonus
@@ -2621,11 +2751,12 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       default: return -1;
     }
   }
+  let strokeSeq = 0; // strokes in creation order (committedGrid)
   class Stroke {
     // tap: the stroke may still turn out to be a single tap or click (a mouse press, a lifted finger), so with
     // "Tap again to cross" its first cell cycles; once it leaves that cell it is a drag and the usual rules apply
     constructor(tool, i0, tap) {
-      this.tool = tool; this.i0 = i0; this.r0 = (i0 / G.W) | 0; this.c0 = i0 % G.W;
+      this.tool = tool; this.i0 = i0; this.r0 = (i0 / G.W) | 0; this.c0 = i0 % G.W; this.seq = ++strokeSeq;
       const v = G.grid[i0];
       this.cycle = !!tap && tool === 'fill' && S.tapcross;
       this.mode = modeFor(tool, v); this.startVal = this.cycle ? cycleVal(v) : startValFor(tool, v);
@@ -2827,7 +2958,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     view.picture = true;
     Input.finishAll(); Hints.clear();
     Timer.sync();
-    const ms = Math.round(G.rec.ms), rec = G.rec, first = !rec.solved;
+    const ms = Math.round(G.rec.ms), rec = keepAchieved(G.p, G.rec), first = !rec.solved; // (another tab may have solved it)
     // stars: earned on the first solve only (with the no-hints bonus when no hint was used); a re-solve earns none
     const bonus = first && rec.hints === 0 ? starsBonus(G.p) : 0;
     if (first) rec.stars = G.p.stars + bonus;
@@ -3214,8 +3345,14 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       Timer.sync();
       if (name === 'gallery') {
         Gallery.refresh(); gal.scrollTop = this.galleryY; this.setHash('');
-        // keyboard players come back to where they were: the card of the puzzle they left, or the Solver link
-        if (Input.keyboardUser) this.focus(prev === 'solver' ? $('.g-foot [data-act="solver"]') : G.p && $(`.card[data-id="${CSS.escape(G.p.id)}"]`));
+        // keyboard players come back to where they were: the card of the puzzle they left, or the Solver link. When the
+        // filter now hides that card (solved or reset under "In progress"), focus goes to what is in view instead: the
+        // empty state's "Show all puzzles", else the filter's checked choice (never lost to the page, or out of the iframe)
+        if (Input.keyboardUser) {
+          let f = prev === 'solver' ? $('.g-foot [data-act="solver"]') : G.p && $(`.card[data-id="${CSS.escape(G.p.id)}"]`);
+          if (!f || f.hidden || !f.offsetParent) f = !$('#g-none').hidden ? $('#g-none [data-act="filter-all"]') : $('#g-filter input:checked');
+          this.focus(f);
+        }
       }
       else { const sc = $('#screen-' + name); if (sc) sc.scrollTop = 0; }
       try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
@@ -3261,23 +3398,21 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         $('#wc-hints').textContent = String(rec.hints);
         $('#wc-hints-box').hidden = !won;
         $('#wc-clean').hidden = !(won ? rec.hints === 0 : rec.solvedWithoutHints);
-        // stars: a first solve counts its stars up (and adds the no-hints bonus line); a re-solve says they were
-        // earned the first time; a re-opened solved puzzle shows what it earned
+        // stars: a first solve counts its stars up (and shows the no-hints bonus in the badge); a re-solve says they
+        // were earned the first time; a re-opened solved puzzle shows what it earned
         const wi = won ? G.win : null, firstWin = !!(wi && wi.first);
         $('#wc-stars-box').hidden = won && !firstWin;
-        const note = $('#wc-stars-note');
-        note.hidden = !(won && !firstWin && rec.stars);
-        $('span', note).textContent = `${rec.stars} earned on your first solve`;
+        $('#wc-stars-note').hidden = !(won && !firstWin && rec.stars);
+        $('#wc-note-n').textContent = String(rec.stars);
         $('#wc-stars-final').textContent = String(firstWin ? wi.base + wi.bonus : rec.stars);
-        $('#wc-bonus').textContent = firstWin && wi.bonus ? `No-hints bonus +${wi.bonus}` : '';
+        $('#wc-bonus-n').textContent = String(firstWin ? wi.bonus : 0);
+        $('#wc-bonus').hidden = !(firstWin && wi.bonus);
         if (firstWin) StarCount.run(wi);
-        else { StarCount.stop(); $('#wc-stars').textContent = String(rec.stars); $('#wc-bonus').hidden = true; }
+        else { StarCount.stop(); $('#wc-stars').textContent = String(rec.stars); }
         $('#wc-restart').hidden = won; // "Solve again" on a re-opened solved puzzle
         const nx = nextUnsolved(), nb = $('#wc-next'), all = $('#wc-all');
         nb.hidden = !nx;
         all.classList.toggle('primary', !nx);
-        // a quiet support line from the 3rd solved puzzle on (only when ITCH_URL is set)
-        $('#wc-support').hidden = !(ITCH_URL && solvedCount() >= 3);
         wc.style.animation = 'none'; void wc.offsetWidth; wc.style.animation = '';
         // keyboard players land on the next action; pointer players get no stray focus ring
         if (Input.keyboardUser) setTimeout(() => {
@@ -3323,6 +3458,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       if (name === 'settings') syncSettingsUI();
       const f = tabbables(ov)[0];
       try { (f || ov).focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      raf(() => { if (this.sheet === ov) { moreBelow($('.panel', ov)); moreAside($('.lsn-toc', ov)); } });
     },
     closeSheet(silent) {
       const ov = this.sheet; if (!ov) return;
@@ -3354,29 +3490,34 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
   };
 
   // The win card's stars count up from 0 to what the first solve earned in about a second: the base reward, then the
-  // no-hints bonus line appears and the rest ticks on. Reduced motion: the final numbers at once. Runs once per win.
+  // no-hints bonus appears in the badge ("· +12 ★", its room kept from the start, so nothing on the card moves) and the
+  // rest ticks on. Reduced motion: the final numbers at once. Runs once per win.
   const StarCount = {
     tok: 0,
     run(wi) {
       const n = $('#wc-stars'), b = $('#wc-bonus'), total = wi.base + wi.bonus;
-      const fin = () => { n.textContent = String(total); b.hidden = !wi.bonus; wi.counted = true; };
+      const fin = () => { n.textContent = String(total); b.classList.remove('wait'); wi.counted = true; };
       if (wi.counted || MQ.reduced.matches) { this.stop(); fin(); return; }
       const tok = ++this.tok, t0 = now() + 450; // starts as the card rises in
       const d1 = wi.bonus ? 750 : 1000, d2 = 300, ease = x => 1 - Math.pow(1 - x, 3);
-      n.textContent = '0'; b.hidden = true;
+      n.textContent = '0'; b.classList.add('wait');
       const frame = () => {
         if (tok !== this.tok) return;
         const t = now() - t0;
         if (t >= d1 + (wi.bonus ? d2 : 0)) { fin(); return; }
         if (t < d1) n.textContent = String(Math.round(wi.base * ease(Math.max(0, t) / d1)));
-        else { b.hidden = false; n.textContent = String(wi.base + Math.round(wi.bonus * ease((t - d1) / d2))); }
+        else { b.classList.remove('wait'); n.textContent = String(wi.base + Math.round(wi.bonus * ease((t - d1) / d2))); }
         raf(frame);
       };
       raf(frame);
     },
-    stop() { this.tok++; },
+    stop() { this.tok++; $('#wc-bonus').classList.remove('wait'); },
   };
 
+  // scroll cues (overlay scrollbars on phones and macOS show nothing): data-more while a sheet can still scroll down, or a
+  // row of chips sideways; the CSS fades that edge
+  function moreBelow(e) { if (e) e.toggleAttribute('data-more', e.scrollHeight - e.clientHeight - e.scrollTop > 2); }
+  function moreAside(e) { if (e) e.toggleAttribute('data-more', e.scrollWidth - e.clientWidth - e.scrollLeft > 2); }
   // the controls of an open sheet that Tab can reach, in order: a radio group is a single stop (its checked radio)
   function tabbables(host) {
     return $$('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])', host).filter(x => {
@@ -3404,7 +3545,6 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     if (Replay.view) { Replay.view.cluesLook = S.clues; Replay.view.invalidate(); }
     Ambient.sync(false);
   }
-  function solvedCount() { let n = 0; for (const p of Model.list) if (loadRecord(p).solved) n++; return n; }
 
   /* ----- fullscreen: our own toggle (itch adds another one); hidden when unsupported or refused ----- */
   const Fullscreen = {
@@ -3500,22 +3640,23 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       $('#stat-stars').title = stars === 1 ? '1 star earned' : `${stars} stars earned`;
       for (const cat of Model.cats) {
         const n = cat.puzzles.filter(p => recs.get(p.id).solved).length;
-        const c = $(`.cat-count[data-cat="${CSS.escape(cat.id)}"]`); if (c) c.textContent = `${n} of ${cat.puzzles.length}`;
+        const c = $(`.cat-count[data-cat="${CSS.escape(cat.id)}"]`);
+        if (c) { c.textContent = `${n} of ${cat.puzzles.length}`; c.append(el('span', 'cc-w', ' solved')); }
       }
       for (const b of $$('.card')) {
         const p = Model.byId.get(b.dataset.id), rec = recs.get(p.id);
-        const filled = (rec.cells.match(/#/g) || []).length, marked = filled || rec.cells.indexOf('x') >= 0;
+        const filled = (rec.cells.match(/#/g) || []).length;
         const pct = pctFilled(filled, puzzleTotal(p));
         const st = $('.c-state', b), seal = $('.seal-mini', b);
         let label;
-        if (rec.done || (rec.solved && !filled)) {
+        if (showsSolved(rec)) {
           st.className = 'c-state solved';
           st.textContent = `Solved · ${fmtTime(rec.best)}`;
           if (rec.solvedWithoutHints) st.append(el('span', 'clean', ' · no hints'));
           label = `solved, best time ${fmtTime(rec.best)}${rec.solvedWithoutHints ? ', without hints' : ''}`;
         } else if (filled) {
           st.className = 'c-state'; st.textContent = `${pct}% filled`; label = `in progress, ${pct}% filled`;
-        } else if (marked) { // only crosses so far: started, nothing filled yet
+        } else if (marked(rec)) { // only crosses so far: started, nothing filled yet
           st.className = 'c-state'; st.textContent = 'Started'; label = 'started, no cells filled yet';
         } else { st.className = 'c-state'; st.textContent = 'New'; label = 'new'; }
         seal.hidden = !rec.solved; seal.classList.toggle('gold', rec.solvedWithoutHints);
@@ -3525,7 +3666,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
         const starsLabel = rec.solved ? `${plural(tn, 'star', 'stars')} earned` : plural(tn, 'star', 'stars');
         b.setAttribute('aria-label', `${p.title}, ${p.w} by ${p.h}, difficulty ${p.difficulty} of 5, ${starsLabel}, ${label}`);
         // which filters it belongs to: "In progress" = the card shows an attempt underway; "Solved" = ever solved
-        b.dataset.progress = String(!(rec.done || (rec.solved && !filled)) && !!marked);
+        b.dataset.progress = String(underway(rec));
         b.dataset.solved = String(rec.solved);
         b._rec = rec;
       }
@@ -3534,7 +3675,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       const last = store.get('last', null), lp = typeof last === 'string' && Model.byId.get(last);
       const cont = $('#continue');
       const lr = lp && recs.get(lp.id);
-      if (lr && !lr.done && /[#x]/.test(lr.cells)) {
+      if (lr && underway(lr)) {
         const filled = (lr.cells.match(/#/g) || []).length;
         cont.dataset.id = lp.id; cont.hidden = false;
         $('.ct-t', cont).textContent = `Continue: ${lp.title}`;
@@ -3552,6 +3693,8 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       let shown = 0;
       for (const b of cards) { const on = f === 'all' || b.dataset[f] === 'true'; b.hidden = !on; if (on) shown++; }
       for (const sec of $$('#gallery-list .cat')) sec.hidden = !$$('.card', sec).some(b => !b.hidden);
+      // "2 of 5 solved" beside a pack's in-progress cards would read as a contradiction: only All and Solved show it
+      $$('#gallery-list .cat-count').forEach(c => { c.hidden = f === 'progress'; });
       const none = $('#g-none');
       none.hidden = shown > 0;
       if (!shown) $('#g-none-t').textContent = f === 'solved'
@@ -3564,16 +3707,17 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       for (const b of $$('.card')) { const p = Model.byId.get(b.dataset.id); if (p && b._rec) drawThumb($('canvas', b), p, b._rec); }
     },
   };
+  // One rule for a record's look in the gallery, shared by the card, its thumbnail, the filters and the Continue chip:
+  // an attempt is underway when the board has any mark (a fill or a cross) and is not the finished picture; a solved
+  // puzzle shows as solved unless it was started again and marked. So "In progress" = exactly the cards that say "N%
+  // filled" or "Started", and the Continue chip offers only such a puzzle.
+  const marked = rec => /[#x]/.test(rec.cells);
+  const underway = rec => !rec.done && marked(rec);
+  const showsSolved = rec => rec.done || (rec.solved && !marked(rec));
   function puzzleTotal(p) {
     if (p.total) return p.total;
     let t = 0; for (const row of p.art) for (const ch of row) if (ch !== '.') t++;
     return t;
-  }
-  // "Support Edoku" links (gallery footer + win card): only when ITCH_URL is set, opened in a new tab
-  function initSupportLinks() {
-    const ok = /^https:\/\//.test(ITCH_URL);
-    $$('a.support-link').forEach(a => { if (ok) a.href = ITCH_URL; else a.removeAttribute('href'); });
-    const g = $('.g-foot a.support-link'); if (g) g.hidden = !ok;
   }
 
   /* ============================== replay — Walkthrough & Solver ============================== */
@@ -4059,6 +4203,12 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       const card = this.card(tech); if (!card) return;
       const panel = $('#sheet-lessons .panel');
       $$('#lsn-list .lesson, #lsn-toc .lsn-chip').forEach(e => { if (e.dataset.tech === tech) e.setAttribute('aria-current', 'true'); else e.removeAttribute('aria-current'); });
+      // where the chips are one sideways-scrolling row (phones), bring the current one into it
+      const toc = $('#lsn-toc'), chip = toc && $(`.lsn-chip[data-tech="${CSS.escape(tech)}"]`, toc);
+      if (chip && toc.scrollWidth > toc.clientWidth) {
+        const tb = toc.getBoundingClientRect(), cb = chip.getBoundingClientRect();
+        if (cb.left < tb.left + 8 || cb.right > tb.right - 8) toc.scrollLeft += cb.left - tb.left - 24;
+      }
       const head = $('.panel-head', panel); // (sticky: the card goes just below it)
       panel.scrollTop += card.getBoundingClientRect().top - (head ? head.getBoundingClientRect().bottom : panel.getBoundingClientRect().top) - 10;
       if (fromOutside || Input.keyboardUser) UI.focus($('.lsn-play', card));
@@ -4075,7 +4225,7 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
       L.cells.forEach(({ i, v }, k) => { const c = cells[i]; c.style.setProperty('--k', String(k)); c.className = (v === 1 ? 'f' : 'x') + ' new'; });
       card.dataset.state = 'playing';
       const btn = $('.lsn-play', card);
-      const done = () => { card.dataset.state = 'after'; $('span', btn).textContent = 'Again'; btn.setAttribute('aria-label', `Again: ${L.name}`); this.describe(card, L, true); };
+      const done = () => { card.dataset.state = 'after'; $('span', btn).textContent = 'Show again'; btn.setAttribute('aria-label', `Show again: ${L.name}`); this.describe(card, L, true); };
       if (MQ.reduced.matches) { done(); return; }
       this.timers.set(tech, setTimeout(done, (L.cells.length - 1) * LESSON_STEP_MS + LESSON_GROW_MS + 40));
     },
@@ -4189,7 +4339,6 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     view = new BoardView($('#vp'));
     Input.bind($('#vp'));
     Fullscreen.init();
-    initSupportLinks();
     Replay.init();
 
     doc.addEventListener('click', e => {
@@ -4203,6 +4352,8 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     });
     $$('.overlay').forEach(ov => {
       ov.addEventListener('click', e => { if (e.target === ov) UI.closeSheet(); });
+      const pn = $('.panel', ov);
+      if (pn) pn.addEventListener('scroll', () => moreBelow(pn), { passive: true });
       ov.addEventListener('keydown', e => { // keep Tab inside the open sheet (the screens behind it are inert too)
         if (e.key !== 'Tab') return;
         const f = tabbables(ov);
@@ -4250,8 +4401,11 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
           if (!Replay.zoomed) { rv.fit(); Replay.revealStep(); }
         }
         Deco('mount', UI.screen);
+        if (UI.sheet) { moreBelow($('.panel', UI.sheet)); moreAside($('.lsn-toc', UI.sheet)); }
       }, 80);
     });
+    const toc = $('#lsn-toc');
+    if (toc) toc.addEventListener('scroll', () => moreAside(toc), { passive: true });
     try {
       new ResizeObserver(() => {
         if (UI.screen !== 'game' || !view.m) return;
@@ -4261,6 +4415,12 @@ kbd{font-family:var(--font-label);font-size:var(--fs-micro);color:var(--ink-soft
     } catch (e) { /* the resize listener covers it */ }
     doc.addEventListener('visibilitychange', () => { Timer.sync(); Ambient.visibility(); if (doc.visibilityState === 'hidden') saveNow(); });
     window.addEventListener('pagehide', () => saveNow());
+    // another tab of the game saved a puzzle (on itch.io, other games share the origin: only our keys matter): a gallery
+    // on screen shows it at once. The puzzle open here picks up a solve made there when it next saves (keepAchieved).
+    window.addEventListener('storage', e => {
+      if (e.key && e.key.indexOf(PREFIX + 'p.') !== 0) return;
+      if (UI.screen === 'gallery' && Gallery.built) Gallery.refresh();
+    });
     window.addEventListener('hashchange', () => {
       const tok = location.hash.slice(1);
       if (tok && Model.byId.has(tok)) { if (!(UI.screen === 'game' && G.p && G.p.id === tok)) openPuzzle(tok); }

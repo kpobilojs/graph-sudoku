@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Adversarial QA of the adaptations from the teardown: stars, gallery filters, persistent undo, "Tap again to cross",
-// "Finished clues: Green", the ambient sound and the Techniques lessons, on the built game (docs/index.html) in
-// headless Chrome.
+// Adversarial QA of the adaptations from the teardown, on the built game (docs/index.html) in headless Chrome: the
+// persistent undo history (reloads mid-stroke, a differential fuzz with reloads, a huge history, hostile records) and
+// storage that throws or is nearly full.
 //   node tests/qa-adapt.test.js [section ...]      (build first: python3 tools/build.py)
-// Sections: stars filters undo storage tap green ambient lessons english   (default: all)
+// Sections: undo storage   (default: all)
 // A FAIL line is a finding. Exit code 1 when any check fails.
 'use strict';
 const fs = require('fs');
@@ -173,8 +173,10 @@ async function sectionUndo() {
     await open(page, 'turtle');
     s = await state(page);
     const r = await rec(page, 'turtle');
-    check(s.undo === (s.cells.slice(0, 10).split('#').length - 1) + (s.cells.slice(0, 10) === '...#......' ? 1 : 0) || (s.cells.slice(0, 10) === '...##.....' && s.undo === 2),
-      `keyboard stroke held across a reload: the board and its history still agree`, { row0: s.cells.slice(0, 10), undo: s.undo, hist: r.hist });
+    // either the un-fill of (0,4) was kept as a third step, or it was not saved at all (the two fills, 2 steps)
+    const row0 = s.cells.slice(0, 10);
+    check((row0 === '...#......' && s.undo === 3) || (row0 === '...##.....' && s.undo === 2),
+      `keyboard stroke held across a reload: the board and its history still agree`, { row0, undo: s.undo, hist: r.hist });
     await closePage(page, 'undo keyboard mid-stroke');
   }
   // --- 1c. an Erase drag over an auto-cross, reload mid-stroke: Auto-cross's memory (G.auto) must survive
